@@ -205,6 +205,42 @@ final class EditorModel: ObservableObject {
         show("Copied")
     }
 
+    /// Command Return: writes the result back into the editor (and history), so the text you are
+    /// editing becomes the capitalized title. Batch and Text tools copy their output instead.
+    func capitalizeInPlace() {
+        switch workspace {
+        case .title, .essay:
+            workspace = .title
+            guard hasInput else { return }
+            let out = output
+            library.record(input: input, output: out, guide: guide)
+            if out != input { input = out }
+            show("Capitalized")
+        case .batch:
+            guard !batchOutput.isEmpty else { return }
+            Platform.copyToClipboard(batchOutput)
+            show("Copied")
+        case .tools:
+            guard !toolOutput.isEmpty else { return }
+            Platform.copyToClipboard(toolOutput)
+            show("Copied")
+        }
+    }
+
+    /// The current workspace's output, for Command C with no text selected.
+    func copyCurrent() {
+        switch workspace {
+        case .title: copyResult()
+        case .batch:
+            guard !batchOutput.isEmpty else { return }
+            Platform.copyToClipboard(batchOutput); show("Copied")
+        case .tools:
+            guard !toolOutput.isEmpty else { return }
+            Platform.copyToClipboard(toolOutput); show("Copied")
+        case .essay: break
+        }
+    }
+
     func toggleFavorite() {
         guard hasInput else { return }
         let on = library.toggleFavorite(input: input, output: output, guide: guide)

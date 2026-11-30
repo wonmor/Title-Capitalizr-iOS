@@ -125,10 +125,8 @@ struct BarButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: Bauhaus.Space.s) {
-                if let systemImage { Image(systemName: systemImage).font(.system(size: 15, weight: .semibold)) }
-                Text(title.uppercased()).font(Bauhaus.Typo.button).tracking(1).lineLimit(1).minimumScaleFactor(0.7)
-            }
+            FitLabel(title: title.uppercased(), systemImage: systemImage, font: Bauhaus.Typo.button, tracking: 1,
+                     glyphSize: 15, spacing: Bauhaus.Space.s)
             .foregroundStyle(foreground)
             .padding(.horizontal, Bauhaus.Space.m)
             .frame(maxWidth: .infinity, minHeight: Bauhaus.tapTarget)
@@ -137,6 +135,7 @@ struct BarButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .pointerHover()
     }
 
     private var foreground: Color {
@@ -168,10 +167,8 @@ struct TagButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
-                if let systemImage { Image(systemName: systemImage).font(.system(size: 13, weight: .semibold)) }
-                Text(title).font(Bauhaus.Typo.font(14, weight: .semibold, relativeTo: .footnote)).lineLimit(1)
-            }
+            FitLabel(title: title, systemImage: systemImage, font: Bauhaus.Typo.font(14, weight: .semibold, relativeTo: .footnote),
+                     tracking: 0, glyphSize: 13, spacing: 6)
             .foregroundStyle(filled ? Bauhaus.Palette.ground : (isEnabled ? Bauhaus.Palette.ink : Bauhaus.Palette.inkDisabled))
             .padding(.horizontal, 10)
             .frame(minHeight: 34)
@@ -180,6 +177,58 @@ struct TagButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .pointerHover()
+    }
+}
+
+/// Glyph and title on one line; when the button is too narrow for both (iPad Split View, a small
+/// Stage Manager window, large Dynamic Type) it shows the glyph alone instead of truncating.
+/// The title stays the accessibility label either way.
+struct FitLabel: View {
+    let title: String
+    var systemImage: String?
+    var font: Font
+    var tracking: CGFloat = 0
+    var glyphSize: CGFloat = 15
+    var spacing: CGFloat = 6
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: spacing) {
+                if let systemImage { Image(systemName: systemImage).font(.system(size: glyphSize, weight: .semibold)) }
+                Text(title).font(font).tracking(tracking).lineLimit(1)
+            }
+            .fixedSize()
+            HStack(spacing: 4) {
+                if let systemImage { Image(systemName: systemImage).font(.system(size: glyphSize - 2, weight: .semibold)) }
+                Text(title).font(Bauhaus.Typo.font(12, weight: .semibold, relativeTo: .caption)).tracking(tracking / 2).lineLimit(1)
+            }
+            .fixedSize()
+            Text(title).font(Bauhaus.Typo.font(12, weight: .semibold, relativeTo: .caption)).tracking(tracking / 2).lineLimit(1).fixedSize()
+            if let systemImage {
+                Image(systemName: systemImage).font(.system(size: glyphSize + 2, weight: .semibold))
+            } else {
+                Text(title).font(font).tracking(tracking).lineLimit(1).minimumScaleFactor(0.6)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title.capitalized)
+    }
+}
+
+/// Editor-beside-result layout when the column is at least `minWidth` points wide, otherwise
+/// the stacked `narrow` layout (11-inch iPad portrait beside the sidebar, Split View, Slide Over,
+/// small Stage Manager windows).
+struct SideBySide<Wide: View, Narrow: View>: View {
+    var minWidth: CGFloat = 600
+    @ViewBuilder var wide: Wide
+    @ViewBuilder var narrow: Narrow
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            wide.frame(minWidth: minWidth, idealWidth: minWidth, maxWidth: .infinity)
+            narrow
+        }
     }
 }
 
@@ -204,6 +253,7 @@ struct Segmented<T: Hashable>: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .pointerHover()
                 .accessibilityLabel(option.1)
                 .accessibilityIdentifier("\(identifierPrefix)-\(option.1)")
                 .accessibilityAddTraits(selected ? [.isSelected] : [])
@@ -258,6 +308,7 @@ struct Checkbox: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .pointerHover()
         .accessibilityLabel(label)
         .accessibilityValue(isOn ? "On" : "Off")
     }
@@ -316,6 +367,18 @@ extension View {
         } else {
             self
         }
+        #else
+        self
+        #endif
+    }
+}
+
+extension View {
+    /// iPad pointer highlight; no-op elsewhere.
+    @ViewBuilder
+    func pointerHover() -> some View {
+        #if os(iOS)
+        self.hoverEffect(.highlight)
         #else
         self
         #endif

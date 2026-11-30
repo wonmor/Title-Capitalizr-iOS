@@ -305,19 +305,6 @@ struct SidebarView: View {
     @ObservedObject var library: LibraryStore
     @ObservedObject var store: ProStore
 
-    enum Item: Hashable { case workspace(Workspace), guide(StyleGuide), entry(UUID) }
-
-    private var selection: Binding<Item?> {
-        Binding(get: { .workspace(model.workspace) }, set: { item in
-            switch item {
-            case .workspace(let w)?: model.workspace = w
-            case .guide(let g)?: model.workspace = .title; model.choose(g)
-            case .entry(let id)?: if let e = library.history.first(where: { $0.id == id }) { model.restore(e) }
-            case nil: break
-            }
-        })
-    }
-
     var body: some View {
         #if os(macOS)
         macBody
@@ -407,44 +394,51 @@ struct SidebarView: View {
     }
     #endif
 
+    /// iPad: a sidebar list with square Bauhaus rows (blue field for the current workspace, no
+    /// rounded system capsule), pointer hover on every row, drag out and context menus on entries.
     private var listBody: some View {
-        List(selection: selection) {
+        List {
             Section {
                 ForEach(Workspace.allCases) { w in
-                    Label(w.name, systemImage: w.systemImage)
-                        .font(Bauhaus.Typo.bodyBold)
-                        .tag(Item.workspace(w))
+                    padRow(selected: model.workspace == w) { model.workspace = w } label: {
+                        Label(w.name, systemImage: w.systemImage).font(Bauhaus.Typo.bodyBold)
+                    }
+                    .accessibilityIdentifier("sidebar-\(w.rawValue)")
+                    .accessibilityAddTraits(model.workspace == w ? .isSelected : [])
                 }
             } header: { header("Workspaces") }
 
             Section {
                 ForEach(StyleGuide.allCases) { g in
-                    HStack {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(Bauhaus.Palette.blue)
-                            .opacity(g == model.guide ? 1 : 0)
-                            .frame(width: 18)
-                        Text(g.displayName).font(Bauhaus.Typo.body)
-                        Spacer()
-                        if !store.isUnlocked(g) { Image(systemName: "lock").font(.caption).foregroundStyle(Bauhaus.Palette.redInk) }
+                    padRow(selected: false) { model.workspace = .title; model.choose(g) } label: {
+                        HStack {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(Bauhaus.Palette.blue)
+                                .opacity(g == model.guide ? 1 : 0)
+                                .frame(width: 18)
+                            Text(g.displayName).font(Bauhaus.Typo.body)
+                            Spacer()
+                            if !store.isUnlocked(g) { Image(systemName: "lock").font(.caption).foregroundStyle(Bauhaus.Palette.redInk) }
+                        }
                     }
-                    .tag(Item.guide(g))
                     .accessibilityLabel(g.displayName + (store.isUnlocked(g) ? "" : ", Pro"))
+                    .accessibilityAddTraits(g == model.guide ? .isSelected : [])
                 }
             } header: { header("Style guides") }
 
             if !library.favorites.isEmpty {
                 Section {
-                    ForEach(library.favorites) { e in entryRow(e).tag(Item.entry(e.id)) }
+                    ForEach(library.favorites) { e in entryRow(e) }
                 } header: { header("Favourites") }
             }
 
             Section {
                 if library.recents.isEmpty {
                     Text("Copied titles appear here.").font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                        .listRowBackground(Color.clear)
                 }
-                ForEach(library.recents.prefix(40)) { e in entryRow(e).tag(Item.entry(e.id)) }
+                ForEach(library.recents.prefix(40)) { e in entryRow(e) }
             } header: { header("History") }
         }
         .listStyle(.sidebar)
@@ -453,14 +447,28 @@ struct SidebarView: View {
         .navigationTitle("Title Capitalizr")
     }
 
+    private func padRow<L: View>(selected: Bool, action: @escaping () -> Void, @ViewBuilder label: () -> L) -> some View {
+        Button(action: action) {
+            label()
+                .foregroundStyle(selected ? Bauhaus.Palette.ground : Bauhaus.Palette.ink)
+                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .pointerHover()
+        .listRowBackground(selected ? Bauhaus.Palette.blue : Color.clear)
+    }
+
     private func header(_ text: String) -> some View {
         Text(text.uppercased()).font(Bauhaus.Typo.section).tracking(1.4).foregroundStyle(Bauhaus.Palette.ink)
     }
 
     private func entryRow(_ e: HistoryEntry) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(e.output).font(Bauhaus.Typo.body).lineLimit(2)
-            Text(e.guide.shortName.uppercased()).font(Bauhaus.Typo.section).tracking(1).foregroundStyle(Bauhaus.Palette.inkSecondary)
+        padRow(selected: false) { model.restore(e) } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(e.output).font(Bauhaus.Typo.body).lineLimit(2)
+                Text(e.guide.shortName.uppercased()).font(Bauhaus.Typo.section).tracking(1).foregroundStyle(Bauhaus.Palette.inkSecondary)
+            }
         }
         .draggable(e.output)
         .contextMenu {

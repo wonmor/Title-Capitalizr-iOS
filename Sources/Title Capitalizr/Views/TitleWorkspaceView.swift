@@ -21,18 +21,28 @@ struct TitleWorkspaceView: View {
         VStack(alignment: .leading, spacing: Bauhaus.Space.l) {
             GuidePicker(model: model, store: store)
             if wide {
-                HStack(alignment: .top, spacing: Bauhaus.Space.l) {
+                SideBySide {
+                    HStack(alignment: .top, spacing: Bauhaus.Space.l) {
+                        VStack(alignment: .leading, spacing: Bauhaus.Space.l) {
+                            EditorBox(model: model, minHeight: 150)
+                            ChecksPanel(model: model)
+                            AIPanel(model: model, store: store)
+                        }
+                        .frame(maxWidth: .infinity)
+                        VStack(alignment: .leading, spacing: Bauhaus.Space.l) {
+                            PreviewPanel(model: model, library: library)
+                            WhyPanel(model: model, store: store, library: library)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                } narrow: {
                     VStack(alignment: .leading, spacing: Bauhaus.Space.l) {
-                        EditorBox(model: model, minHeight: 150)
+                        EditorBox(model: model, minHeight: 110)
+                        PreviewPanel(model: model, library: library)
+                        WhyPanel(model: model, store: store, library: library)
                         ChecksPanel(model: model)
                         AIPanel(model: model, store: store)
                     }
-                    .frame(maxWidth: .infinity)
-                    VStack(alignment: .leading, spacing: Bauhaus.Space.l) {
-                        PreviewPanel(model: model, library: library)
-                        WhyPanel(model: model, store: store, library: library)
-                    }
-                    .frame(maxWidth: .infinity)
                 }
             } else {
                 EditorBox(model: model, minHeight: 64).id("editor")
@@ -130,7 +140,7 @@ struct EditorBox: View {
                     return true
                 } isTargeted: { targeted = $0 }
                 .accessibilityIdentifier("title-input")
-            Text("Type, paste or drop text. Many lines go to Batch.")
+            Text(Platform.isPad ? "Type, write with Apple Pencil, paste or drop text. Command Return capitalizes in place." : "Type, paste or drop text. Many lines go to Batch.")
                 .font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary)
         }
     }
@@ -145,11 +155,18 @@ struct PreviewPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(model.guide.displayName.uppercased()).font(Bauhaus.Typo.section).tracking(1.4)
-                Spacer()
+                Text(model.guide.displayName.uppercased()).font(Bauhaus.Typo.section).tracking(1.4).lineLimit(1)
+                Spacer(minLength: Bauhaus.Space.s)
                 if model.hasInput {
-                    Image(systemName: "hand.draw").font(.system(size: 12, weight: .semibold)).accessibilityHidden(true)
-                    Text("DRAG TO SHARE").font(Bauhaus.Typo.section).tracking(1).accessibilityHidden(true)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "hand.draw").font(.system(size: 12, weight: .semibold))
+                            Text("DRAG TO SHARE").font(Bauhaus.Typo.section).tracking(1).lineLimit(1)
+                        }
+                        .fixedSize()
+                        Image(systemName: "hand.draw").font(.system(size: 12, weight: .semibold))
+                    }
+                    .accessibilityHidden(true)
                 }
             }
             .foregroundStyle(Bauhaus.Palette.ground)
@@ -176,8 +193,8 @@ struct PreviewPanel: View {
                     .help("Favourite (Command D)")
                 VRule()
                 ShareLink(item: model.output) {
-                    Label("SHARE", systemImage: "square.and.arrow.up")
-                        .font(Bauhaus.Typo.button).tracking(1)
+                    FitLabel(title: "SHARE", systemImage: "square.and.arrow.up", font: Bauhaus.Typo.button, tracking: 1, glyphSize: 15)
+                        .padding(.horizontal, 6)
                         .foregroundStyle(model.hasInput ? Bauhaus.Palette.ink : Bauhaus.Palette.inkDisabled)
                         .frame(maxWidth: .infinity, minHeight: Bauhaus.tapTarget)
                         .contentShape(Rectangle())
@@ -193,9 +210,7 @@ struct PreviewPanel: View {
 
     private func actionButton(_ title: String, _ glyph: String, fill: Color, ink: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: glyph)
-                .font(Bauhaus.Typo.button).tracking(1)
-                .lineLimit(1).minimumScaleFactor(0.7)
+            FitLabel(title: title, systemImage: glyph, font: Bauhaus.Typo.button, tracking: 1, glyphSize: 15)
                 .foregroundStyle(ink ? (model.hasInput ? Bauhaus.Palette.ink : Bauhaus.Palette.inkDisabled) : Bauhaus.Palette.ground)
                 .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, minHeight: Bauhaus.tapTarget, maxHeight: .infinity)
@@ -473,17 +488,5 @@ struct AIPanel: View {
                 }
             }
         }
-    }
-}
-
-extension View {
-    /// iPad pointer highlight; no-op elsewhere.
-    @ViewBuilder
-    func pointerHover() -> some View {
-        #if os(iOS)
-        self.hoverEffect(.highlight)
-        #else
-        self
-        #endif
     }
 }

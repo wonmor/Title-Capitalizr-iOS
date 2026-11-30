@@ -7,6 +7,9 @@
 
 import SwiftUI
 import TitleCaseKit
+#if os(iOS)
+import UIKit
+#endif
 
 @main
 struct Title_CapitalizrApp: App {
@@ -45,12 +48,39 @@ struct EditorCommands: Commands {
     @FocusedObject private var model: EditorModel?
 
     var body: some Commands {
+        #if os(iOS)
+        // iPad Edit menu: Command C copies the converted result unless text is selected in a field.
+        CommandGroup(replacing: .pasteboard) {
+            Button("Cut") { KeyboardCopy.send(#selector(UIResponderStandardEditActions.cut(_:))) }
+                .keyboardShortcut("x", modifiers: .command)
+            Button("Copy") {
+                if KeyboardCopy.hasTextSelection || model == nil {
+                    KeyboardCopy.send(#selector(UIResponderStandardEditActions.copy(_:)))
+                } else {
+                    model?.copyCurrent()
+                }
+            }
+            .keyboardShortcut("c", modifiers: .command)
+            Button("Paste") { KeyboardCopy.send(#selector(UIResponderStandardEditActions.paste(_:))) }
+                .keyboardShortcut("v", modifiers: .command)
+            Button("Paste and Convert") { model?.pasteAndConvert() }
+                .keyboardShortcut("v", modifiers: [.command, .shift])
+                .disabled(model == nil)
+            Button("Select All") { KeyboardCopy.send(#selector(UIResponderStandardEditActions.selectAll(_:))) }
+                .keyboardShortcut("a", modifiers: .command)
+        }
+        #else
         CommandGroup(after: .pasteboard) {
             Button("Paste and Convert") { model?.pasteAndConvert() }
                 .keyboardShortcut("v", modifiers: [.command, .shift])
                 .disabled(model == nil)
         }
+        #endif
         CommandMenu("Convert") {
+            Button("Capitalize") { model?.capitalizeInPlace() }
+                .keyboardShortcut(.return, modifiers: .command)
+                .disabled(model == nil)
+            Divider()
             Button("Copy Result") { model?.copyResult() }
                 .keyboardShortcut("c", modifiers: [.command, .shift])
                 .disabled(model?.hasInput != true)

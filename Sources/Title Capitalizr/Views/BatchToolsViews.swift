@@ -21,7 +21,7 @@ struct BoxedEditor: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             TextEditor(text: $text)
-                .font(monospaced ? .system(size: 15, design: .monospaced) : Bauhaus.Typo.body)
+                .font(monospaced ? .system(.subheadline, design: .monospaced) : Bauhaus.Typo.body)
                 .scrollContentBackground(.hidden)
                 .autocorrectionDisabled()
                 #if os(iOS)
@@ -57,7 +57,7 @@ struct OutputBox: View {
     var body: some View {
         ScrollView {
             Text(text.isEmpty ? placeholder : text)
-                .font(monospaced ? .system(size: 15, design: .monospaced) : Bauhaus.Typo.body)
+                .font(monospaced ? .system(.subheadline, design: .monospaced) : Bauhaus.Typo.body)
                 .foregroundStyle(text.isEmpty ? Bauhaus.Palette.inkDisabled : Bauhaus.Palette.ink)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -116,9 +116,13 @@ struct BatchView: View {
                 }
             }
             if wide {
-                HStack(alignment: .top, spacing: Bauhaus.Space.l) {
-                    inputColumn.frame(maxWidth: .infinity)
-                    outputColumn.frame(maxWidth: .infinity)
+                SideBySide {
+                    HStack(alignment: .top, spacing: Bauhaus.Space.l) {
+                        inputColumn.frame(maxWidth: .infinity)
+                        outputColumn.frame(maxWidth: .infinity)
+                    }
+                } narrow: {
+                    VStack(alignment: .leading, spacing: Bauhaus.Space.l) { inputColumn; outputColumn }
                 }
             } else {
                 inputColumn
@@ -253,9 +257,13 @@ struct ToolsView: View {
                 ToolGrid(model: model, store: store)
             }
             if wide {
-                HStack(alignment: .top, spacing: Bauhaus.Space.l) {
-                    input.frame(maxWidth: .infinity)
-                    output.frame(maxWidth: .infinity)
+                SideBySide {
+                    HStack(alignment: .top, spacing: Bauhaus.Space.l) {
+                        input.frame(maxWidth: .infinity)
+                        output.frame(maxWidth: .infinity)
+                    }
+                } narrow: {
+                    VStack(alignment: .leading, spacing: Bauhaus.Space.l) { input; output }
                 }
             } else {
                 input

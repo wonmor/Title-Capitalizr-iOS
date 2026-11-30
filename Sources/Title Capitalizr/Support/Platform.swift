@@ -47,6 +47,32 @@ enum Platform {
     }
 }
 
+#if os(iOS)
+/// iPad Command C: copies the text field's selection when there is one (the normal Edit > Copy),
+/// otherwise the converted result. Finds the first responder by sending it an action.
+@MainActor
+enum KeyboardCopy {
+    private static weak var found: UIResponder?
+
+    static var hasTextSelection: Bool {
+        found = nil
+        UIApplication.shared.sendAction(#selector(UIResponder.tc_captureFirstResponder), to: nil, from: nil, for: nil)
+        guard let input = found as? UITextInput, let range = input.selectedTextRange else { return false }
+        return !range.isEmpty
+    }
+
+    static func capture(_ r: UIResponder) { found = r }
+
+    static func send(_ action: Selector) {
+        UIApplication.shared.sendAction(action, to: nil, from: nil, for: nil)
+    }
+}
+
+extension UIResponder {
+    @objc func tc_captureFirstResponder() { MainActor.assumeIsolated { KeyboardCopy.capture(self) } }
+}
+#endif
+
 extension View {
     func hideKeyboard() {
         #if os(iOS)

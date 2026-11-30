@@ -62,8 +62,15 @@ struct PDFPreview: UIViewRepresentable {
     func updateUIView(_ v: PDFView, context: Context) {
         if context.coordinator.lastData != data {
             context.coordinator.lastData = data
-            v.document = data.flatMap(PDFDocument.init(data:))
-            v.autoScales = true
+            // Set the document after this SwiftUI update pass, not inside it: PDFKit adds its page view and
+            // promotes it to first responder, which re-enters SwiftUI's responder lookup mid-update and
+            // spun the main thread forever on iPadOS 27 (AttributeGraph cycle).
+            let doc = data.flatMap(PDFDocument.init(data:))
+            DispatchQueue.main.async { [weak v, weak coordinator = context.coordinator] in
+                guard let v, coordinator?.lastData == data else { return }
+                v.document = doc
+                v.autoScales = true
+            }
         }
     }
 
