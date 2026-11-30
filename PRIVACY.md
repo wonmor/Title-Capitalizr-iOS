@@ -1,5 +1,7 @@
 # Privacy Policy
 
+The current policy lives at https://www.orchaerospace.com/titlecapitalizr/privacy (support: https://www.orchaerospace.com/titlecapitalizr/support). This copy is kept for reference.
+
 This page informs users of the app **Title Capitalizr** (iPhone, iPad and Mac, with its share extension and widgets) about how the app handles their data.
 
 _Last updated: November 2026 (version 1.7)._

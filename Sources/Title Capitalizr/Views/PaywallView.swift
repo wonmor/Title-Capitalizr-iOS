@@ -41,7 +41,7 @@ struct PaywallView: View {
                 HStack(spacing: Bauhaus.Space.m) {
                     Button("Restore purchases") { Task { await store.restore() } }
                     Link("Terms of Use", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
-                    Link("Privacy", destination: URL(string: "https://github.com/wonmor/Title-Capitalizr-iOS/blob/main/PRIVACY.md")!)
+                    Link("Privacy", destination: URL(string: "https://www.orchaerospace.com/titlecapitalizr/privacy")!)
                 }
                 .font(Bauhaus.Typo.font(14, weight: .semibold, relativeTo: .footnote))
                 .buttonStyle(.plain)
