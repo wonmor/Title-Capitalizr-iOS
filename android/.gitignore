@@ -1,0 +1,12 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+# Signing material lives in ~/Documents/keys, never here.
+*.jks
+*.keystore
+keystore.properties
+*.aab
+*.apk

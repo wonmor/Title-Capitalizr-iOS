@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Title Capitalizr</string>
+    <string name="share_label">Title Capitalizr</string>
+    <string name="process_text_label">Title Case</string>
+</resources>
