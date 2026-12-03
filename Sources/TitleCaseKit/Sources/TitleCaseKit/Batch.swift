@@ -1,6 +1,6 @@
 import Foundation
 
-public enum BatchMode: String, CaseIterable, Codable, Sendable { case lines, fileNames, csvColumn }
+public enum BatchMode: String, CaseIterable, Codable, Sendable { case lines, fileNames, csvColumn, headings }
 
 public struct BatchOptions: Equatable, Sendable {
     public var mode: BatchMode
@@ -23,6 +23,8 @@ public enum BatchConverter {
             return mapLines(text, skipEmpty: options.skipEmpty) { fileName($0, transform) }
         case .csvColumn:
             return csv(text, column: options.csvColumn, hasHeader: options.csvHasHeader, transform: transform)
+        case .headings:
+            return DocumentHeadings.convert(text, transform: transform)
         }
     }
 
@@ -145,5 +147,79 @@ public enum BatchConverter {
             let t = n.trimmingCharacters(in: .whitespaces)
             return (!hasHeader || t.isEmpty) ? "Column \(i + 1)" : t
         }
+    }
+}
+
+/// Document mode: finds the headings in a pasted document (Markdown # headings, numbered headings, and short
+/// stand-alone lines between blank lines) and converts only those, leaving body text untouched.
+public enum DocumentHeadings {
+
+    public struct Heading: Equatable, Sendable {
+        public let line: Int
+        public let marker: String
+        public let text: String
+    }
+
+    static let maxWords = 14
+
+    /// Splits "## 2.1 Methods" into ("## 2.1 ", "Methods"). Markers: Markdown hashes, then a section number
+    /// (1, 1.2, 1.2.3, IV, A) followed by "." or ")" or a space.
+    static func splitMarker(_ line: String) -> (String, String) {
+        let chars = Array(line)
+        var i = 0
+        while i < chars.count, chars[i] == " " || chars[i] == "\t" { i += 1 }
+        var j = i
+        while j < chars.count, chars[j] == "#" { j += 1 }
+        if j > i { while j < chars.count, chars[j] == " " { j += 1 } }
+        // Section number.
+        var k = j
+        let isRoman: (Character) -> Bool = { "IVXLC".contains($0) }
+        if k < chars.count, chars[k].isNumber {
+            while k < chars.count, chars[k].isNumber || (chars[k] == "." && k + 1 < chars.count && chars[k + 1].isNumber) { k += 1 }
+        } else {
+            var r = k
+            while r < chars.count, isRoman(chars[r]) { r += 1 }
+            if r > k, r < chars.count, chars[r] == "." || chars[r] == ")" { k = r }
+            else if k + 1 < chars.count, chars[k].isUppercase, chars[k + 1] == "." || chars[k + 1] == ")",
+                    k + 2 < chars.count, chars[k + 2] == " " { k += 1 }
+        }
+        if k > j {
+            if k < chars.count, chars[k] == "." || chars[k] == ")" { k += 1 }
+            guard k < chars.count, chars[k] == " " else { return (String(chars[..<j]), String(chars[j...])) }
+            while k < chars.count, chars[k] == " " { k += 1 }
+            return (String(chars[..<k]), String(chars[k...]))
+        }
+        return (String(chars[..<j]), String(chars[j...]))
+    }
+
+    static func isBlank(_ s: String) -> Bool { s.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    public static func find(_ text: String) -> [Heading] {
+        let lines = text.components(separatedBy: "\n").map { $0.hasSuffix("\r") ? String($0.dropLast()) : $0 }
+        var out: [Heading] = []
+        for (n, line) in lines.enumerated() where !isBlank(line) {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            let (marker, rest) = splitMarker(line)
+            let body = rest.trimmingCharacters(in: .whitespaces)
+            guard !body.isEmpty else { continue }
+            if trimmed.hasPrefix("#") { out.append(Heading(line: n, marker: marker, text: body)); continue }
+            let words = body.split(separator: " ").count
+            guard words <= maxWords, let last = body.last, !".,;".contains(last), !body.contains(". ") else { continue }
+            let prevBlank = n == 0 || isBlank(lines[n - 1])
+            let nextBlank = n == lines.count - 1 || isBlank(lines[n + 1])
+            if prevBlank && nextBlank { out.append(Heading(line: n, marker: marker, text: body)) }
+        }
+        return out
+    }
+
+    public static func convert(_ text: String, transform: (String) -> String) -> String {
+        let headings = find(text)
+        guard !headings.isEmpty else { return text }
+        var raw = text.components(separatedBy: "\n")
+        for h in headings {
+            let cr = raw[h.line].hasSuffix("\r")
+            raw[h.line] = h.marker + transform(h.text) + (cr ? "\r" : "")
+        }
+        return raw.joined(separator: "\n")
     }
 }

@@ -68,7 +68,7 @@ final class CommonTests: XCTestCase {
         XCTAssertEqual(r.words[0].rule, .dictionary)
     }
     func testSentenceProperNounNote() { XCTAssertFalse(TitleCaseEngine.convert("A Trip", guide: .sentence).notes.isEmpty) }
-    func testFreeGuides() { XCTAssertEqual(StyleGuide.freeGuides, [.plain, .apa, .mla]) }
+    func testFreeGuides() { XCTAssertEqual(StyleGuide.freeGuides, [.apa, .mla]) }
     func testShortNamesFit() { for g in StyleGuide.allCases { XCTAssertLessThanOrEqual(g.shortName.count, 10) } }
     func testAmbiguityNotesForEveryGuide() { for g in StyleGuide.allCases { XCTAssertFalse(g.ambiguities.isEmpty, g.displayName) } }
     func testNoBulletsInCopy() {

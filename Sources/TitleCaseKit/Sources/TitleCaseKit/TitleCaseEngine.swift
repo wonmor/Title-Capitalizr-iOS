@@ -113,7 +113,7 @@ public enum TitleCaseEngine {
         let art = Words.articles.contains(w), prep = Words.prepositions.contains(w), co = Words.coordinating.contains(w)
         let n = w.count
         switch g {
-        case .plain:
+        case .plain, .ieee:
             if art { return .article }
             if co { return .coordConj }
             if prep && n <= 3 { return .preposition }
@@ -130,7 +130,7 @@ public enum TitleCaseEngine {
             if art { return .article }
             if ["and", "but", "for", "or", "nor"].contains(w) { return .coordConj }
             if prep || w == "to" || w == "as" { return .preposition }
-        case .mla:
+        case .mla, .acs:
             if art { return .article }
             if co { return .coordConj }
             if prep { return .preposition }
@@ -141,7 +141,7 @@ public enum TitleCaseEngine {
             if prep && n <= 4 { return .preposition }
         case .nyt:
             if Words.nytLower.contains(w) { return art ? .article : (co ? .coordConj : .preposition) }
-        case .sentence, .wikipedia:
+        case .sentence, .wikipedia, .apaReference, .harvard, .vancouver, .nlm, .startCase, .upper, .lower:
             return nil
         }
         return nil
@@ -150,7 +150,7 @@ public enum TitleCaseEngine {
     /// Letters threshold: prepositions/conjunctions longer than this are capitalized (length-based guides).
     static func lengthLimit(_ g: StyleGuide) -> Int? {
         switch g {
-        case .plain, .ap, .apa, .ama: return 3
+        case .plain, .ap, .apa, .ama, .ieee: return 3
         case .bluebook: return 4
         default: return nil
         }
@@ -208,7 +208,7 @@ public enum TitleCaseEngine {
         var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return CaseResult(text: "", words: [], guide: g, notes: []) }
         var notes: [String] = []
-        let allCaps = text.contains(where: { $0.isLetter }) && !text.contains(where: { $0.isLowercase })
+        let allCaps = !g.isPlainTransform && text.contains(where: { $0.isLetter }) && !text.contains(where: { $0.isLowercase })
         if allCaps {
             text = text.lowercased()
             notes.append("The text was all capitals, so it was lowercased first; acronyms the app doesn't know need adding to your dictionary.")
@@ -251,7 +251,7 @@ public enum TitleCaseEngine {
         else if sawHyphen && g == .chicago { notes.append("Chicago capitalizes the second part of a compound unless it is a minor word or follows a prefix.") }
         if sawAs && (g == .chicago || g == .mla || g == .apa || g == .ap) { notes.append("“As” can be a preposition, conjunction or adverb; \(g.ruleName) treatment here follows the guide's usual lowercase choice.") }
         if sawBlueLast { notes.append("Bluebook rule 8 names only the first word and the word after a colon; a short last word stays lowercase.") }
-        if !g.isTitleCase { notes.append("\(g.ruleName) keeps proper nouns capitalized, but the app can't recognise names on its own: add them to your custom dictionary.") }
+        if g.isSentenceStyle { notes.append("\(g.ruleName) keeps proper nouns capitalized, but the app can't recognise names on its own: add them to your custom dictionary.") }
         if g.isTitleCase, wordIdx.contains(where: { ["since", "until", "before", "after", "till", "like", "than"].contains(tokens[$0].core.lowercased()) }), g == .chicago || g == .mla {
             notes.append("Words such as since, until, before and after are lowercased as prepositions; capitalize them where they work as subordinating conjunctions.")
         }
@@ -261,7 +261,7 @@ public enum TitleCaseEngine {
     static func triggersStart(_ run: [Token], guide g: StyleGuide, previousCore: String) -> Bool {
         let joined = run.map { $0.isWord ? $0.suffix : $0.text }.joined()
         if joined.contains("?") || joined.contains("!") { return true }
-        if joined.contains(":") { return g != .wikipedia }
+        if joined.contains(":") { return !g.lowercasesAfterColon }
         if joined.contains("—") || joined.contains("–") { return g.isTitleCase }
         if run.dropFirst().contains(where: { !$0.isSpace && !$0.isWord && ($0.text == "-" || $0.text == "--") }) { return g.isTitleCase }
         if !g.isTitleCase, joined.contains(".") {
@@ -289,6 +289,13 @@ public enum TitleCaseEngine {
 
     static func caseToken(_ core: String, _ c: Context) -> PartResult {
         let g = c.guide
+        // Plain transforms touch every letter (UPPERCASE keeps nothing; lowercase keeps web addresses).
+        if g == .upper {
+            return PartResult(original: core, output: core.uppercased(), rule: .other, explanation: "UPPERCASE puts every letter in capitals, so “\(core.uppercased())” is written in capitals.")
+        }
+        if g == .lower, !(c.fullToken.contains("@") || c.fullToken.contains("://") || c.fullToken.lowercased().hasPrefix("www.")) {
+            return PartResult(original: core, output: core.lowercased(), rule: .sentenceLower, explanation: "lowercase puts every letter in lowercase, so “\(core.lowercased())” is lowercase.")
+        }
         // Whole-token protections.
         if c.fullToken.contains("@") || c.fullToken.contains("://") || c.fullToken.lowercased().hasPrefix("www.") {
             return PartResult(original: core, output: core, rule: .url, explanation: "“\(core)” looks like a web address or email, so it is left as written.")
@@ -367,6 +374,9 @@ public enum TitleCaseEngine {
         if Words.pronounI.contains(lower) {
             return cap(.properNounKept, "The pronoun “I” is always capitalized.")
         }
+        if g == .startCase {
+            return cap(c.isFirst ? .firstWord : .majorWord, "Start case capitalizes every word, minor words included, so “\(C)” is capitalized.")
+        }
         // Sentence-style guides.
         if !g.isTitleCase {
             if c.isFirst { return cap(.firstWord, "\(name) capitalizes the first word, so “\(C)” is capitalized.") }
@@ -416,13 +426,13 @@ public enum TitleCaseEngine {
             if lower == "to" { return low(.toInfinitive, "\(name) lowercases “to”, whether it is a preposition or part of an infinitive.") }
             return low(.minorWord, minorExplanation(cls, lower, g))
         }
-        if g == .mla && lower == "to" { return low(.toInfinitive, "MLA 9 lowercases “to”, whether it is a preposition or part of an infinitive.") }
+        if (g == .mla || g == .acs) && lower == "to" { return low(.toInfinitive, "MLA 9 lowercases “to”, whether it is a preposition or part of an infinitive.") }
         if let limit = lengthLimit(g), Words.prepositions.contains(lower) || Words.shortConjunctions.contains(lower) || Words.coordinating.contains(lower) {
             let what = Words.prepositions.contains(lower) ? "prepositions" : "conjunctions"
             return cap(.longPreposition, "\(name) capitalizes \(what) of \(limit + 1) letters or more, so “\(C)” is capitalized.")
         }
         if g == .nyt { return cap(.majorWord, "The New York Times capitalizes every word that isn't on its short lowercase list, so “\(C)” is capitalized.") }
-        if (g == .chicago || g == .mla) && Words.subordinating.contains(lower) {
+        if (g == .chicago || g == .mla || g == .acs) && Words.subordinating.contains(lower) {
             return cap(.majorWord, "\(name) capitalizes subordinating conjunctions, so “\(C)” is capitalized.")
         }
         if (g == .chicago || g == .ama) && (lower == "so" || lower == "yet") {
@@ -496,6 +506,39 @@ public enum TitleCaseEngine {
         .sentence: [
             "Capitalizes the first word of each sentence and the first word after a colon.",
             "Proper nouns can't be detected automatically: add names to your custom dictionary.",
+        ],
+        .apaReference: [
+            "APA 7 uses sentence case for the titles of articles, books and reports in the reference list, and title case for the paper's own title and headings (use APA 7 for those).",
+            "The first word after a colon or end punctuation is capitalized; proper nouns need your custom dictionary.",
+        ],
+        .harvard: [
+            "Harvard has no single publisher; this follows Cite Them Right, which uses sentence case and keeps the subtitle after a colon lowercase.",
+            "Some universities' Harvard guides capitalize the word after a colon or use title case for book titles: check your department's guide.",
+        ],
+        .ieee: [
+            "IEEE's editorial style lowercases articles, coordinating conjunctions and short prepositions; the app treats prepositions of four letters or more (With, From) as capitalized.",
+            "IEEE reference lists often use sentence case for article titles: switch to Sentence case for those.",
+        ],
+        .acs: [
+            "ACS lowercases prepositions of any length (with, between, through); capitalize one yourself where it works as an adverb.",
+            "Subordinating conjunctions (when, because, while) are capitalized.",
+        ],
+        .nlm: [
+            "Citing Medicine keeps the first word after a colon lowercase unless it is a proper noun or acronym.",
+            "Proper nouns and gene or drug names can't be detected automatically: add them to your custom dictionary.",
+        ],
+        .vancouver: [
+            "Vancouver follows NLM: sentence case, lowercase after a colon, and acronyms kept as written.",
+            "Proper nouns can't be detected automatically: add names to your custom dictionary.",
+        ],
+        .startCase: [
+            "Not a style guide: every word is capitalized, including a, the, of and and.",
+        ],
+        .upper: [
+            "Not a style guide: a plain transform to capitals.",
+        ],
+        .lower: [
+            "Not a style guide: a plain transform to lowercase; web addresses and emails are left as written.",
         ],
     ]
 }
