@@ -45,7 +45,7 @@ struct SuggestView: View {
                 }
             } else {
                 inputSheet
-                resultsColumn
+                resultsColumn.id("suggestions")
             }
         }
         .onAppear {
