@@ -160,7 +160,7 @@ enum WorkOption: String, AppEnum {
 
 struct SuggestTitlesIntent: AppIntent {
     static var title: LocalizedStringResource = "Suggest Titles"
-    static var description = IntentDescription("Suggests titles for a draft title or an abstract with Apple Intelligence on this device (rule-based variants when it isn't available), each capitalized in the style guide you choose.")
+    static var description = IntentDescription("Suggests titles for a draft title or an abstract with the on-device language model (rule-based variants when it is not available), each capitalized in the style guide you choose.")
 
     @Parameter(title: "Draft or Abstract", inputOptions: String.IntentInputOptions(multiline: true))
     var text: String
