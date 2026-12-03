@@ -62,7 +62,8 @@ final class AppModelTests: XCTestCase {
 
     func testPaywallOrderPutsAllAccessFirst() {
         let ids = OrchestrPaywall.orderedProductIDs(bundle: nil, bundleId: "com.johnseong.titlecapitalizr", own: ProProductID.own)
-        XCTAssertEqual(ids, [ProProductID.allAccessAnnual, ProProductID.allAccessMonthly, ProProductID.yearly, ProProductID.lifetime])
+        XCTAssertEqual(ids, [ProProductID.allAccessAnnual, ProProductID.allAccessMonthly, ProProductID.yearly, ProProductID.monthly, ProProductID.lifetime])
+        XCTAssertTrue(ProEntitlementPolicy.isPro([.init(productID: ProProductID.monthly, expirationDate: Date().addingTimeInterval(60), revocationDate: nil)], now: Date()))
         XCTAssertEqual(OrchestrPaywall.kind(of: ProProductID.allAccessAnnual), .allaccess)
         XCTAssertEqual(OrchestrPaywall.kind(of: ProProductID.lifetime), .own)
         XCTAssertFalse(OrchestrPaywall.subtitle(.allaccess).contains("·"))
