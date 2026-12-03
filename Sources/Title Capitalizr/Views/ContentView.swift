@@ -219,10 +219,13 @@ struct ContentView: View {
         #if os(macOS) && DEBUG
         if let size = env["TC_DEMO_WINDOW"]?.split(separator: "x").compactMap({ Double($0) }), size.count == 2 {
             Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 300_000_000)
-                if let w = NSApp.windows.first(where: { $0.isVisible }) {
-                    w.setContentSize(NSSize(width: size[0], height: size[1]))
-                    w.setFrameOrigin(NSPoint(x: 40, y: 40))
+                for _ in 0..<40 {
+                    try? await Task.sleep(nanoseconds: 250_000_000)
+                    if let w = NSApp.windows.first(where: { $0.isVisible && $0.frame.width > 600 }) {
+                        w.setContentSize(NSSize(width: size[0], height: size[1]))
+                        w.setFrameOrigin(NSPoint(x: 40, y: 40))
+                        break
+                    }
                 }
             }
         }
