@@ -49,7 +49,7 @@ final class AppModelTests: XCTestCase {
     }
 
     func testFreeTierGuidesAndTools() {
-        XCTAssertEqual(Set(StyleGuide.allCases.filter(\.isFree)), [.plain, .mla, .apa])
+        XCTAssertEqual(Set(StyleGuide.allCases.filter(\.isFree)), [.mla, .apa])
         XCTAssertEqual(Set(TextTool.allCases.filter(\.isFree)), [.upper, .lower, .sentence, .trimSpaces, .removeLineBreaks])
     }
 

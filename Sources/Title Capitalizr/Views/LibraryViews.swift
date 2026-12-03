@@ -24,9 +24,9 @@ struct HistoryView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Bauhaus.Space.l) {
+            VStack(alignment: .leading, spacing: Folio.Space.l) {
                 HStack {
-                    Text("HISTORY").font(Bauhaus.Typo.title).tracking(1)
+                    Text("HISTORY").font(Folio.Typo.title).tracking(1)
                     Spacer()
                     if showsDone { TagButton(title: "Done", filled: true) { dismiss() }.keyboardShortcut(.cancelAction) }
                 }
@@ -37,7 +37,7 @@ struct HistoryView: View {
                     TagButton(title: "Clear recent", systemImage: "trash") { confirmClear = true }
                 }
             }
-            .padding(Bauhaus.Space.l)
+            .padding(Folio.Space.l)
         }
         .confirmationDialog("Clear recent titles? Favourites stay.", isPresented: $confirmClear, titleVisibility: .visible) {
             Button("Clear recent", role: .destructive) { library.clearRecents() }
@@ -45,29 +45,29 @@ struct HistoryView: View {
     }
 
     private func section(_ title: String, _ items: [HistoryEntry], empty: String) -> some View {
-        VStack(alignment: .leading, spacing: Bauhaus.Space.s) {
-            SectionTitle(title) { Text("\(items.count)").font(Bauhaus.Typo.section) }
+        VStack(alignment: .leading, spacing: Folio.Space.s) {
+            SectionTitle(title) { Text("\(items.count)").font(Folio.Typo.section) }
             if items.isEmpty {
-                Text(empty).font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                Text(empty).font(Folio.Typo.caption).foregroundStyle(Folio.Palette.inkSecondary)
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { i, e in
                         row(e)
-                        if i < items.count - 1 { HRule(thickness: Bauhaus.Rule.thin) }
+                        if i < items.count - 1 { HRule(thickness: Folio.Rule.thin) }
                     }
                 }
-                .overlay(Rectangle().stroke(Bauhaus.Palette.ink, lineWidth: Bauhaus.Rule.regular))
+                .folioBorder()
             }
         }
     }
 
     private func row(_ e: HistoryEntry) -> some View {
-        HStack(alignment: .top, spacing: Bauhaus.Space.s) {
+        HStack(alignment: .top, spacing: Folio.Space.s) {
             Button { onSelect(e) } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(e.output).font(Bauhaus.Typo.bodyBold).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    Text(e.output).font(Folio.Typo.bodyBold).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                     Text("\(e.guide.displayName) | \(e.date.formatted(date: .abbreviated, time: .shortened))")
-                        .font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                        .font(Folio.Typo.caption).foregroundStyle(Folio.Palette.inkSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -84,7 +84,7 @@ struct HistoryView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Copy")
         }
-        .padding(Bauhaus.Space.m - 6)
+        .padding(Folio.Space.m - 6)
         .draggable(e.output)
         .contextMenu {
             Button(role: .destructive) { library.delete(e) } label: { Label("Delete", systemImage: "trash") }
@@ -98,9 +98,9 @@ struct DictionaryEditor: View {
     @State private var newWord = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Bauhaus.Space.s) {
+        VStack(alignment: .leading, spacing: Folio.Space.s) {
             if store.isPro {
-                HStack(spacing: Bauhaus.Space.s) {
+                HStack(spacing: Folio.Space.s) {
                     BoxedTextField(placeholder: "iPhone, NASA, McKinsey", text: $newWord)
                         .onSubmit(add)
                         .accessibilityIdentifier("dictionary-input")
@@ -109,20 +109,20 @@ struct DictionaryEditor: View {
                 }
                 if library.dictionary.words.isEmpty {
                     Text("No words yet. Every style guide keeps these spellings exactly as you type them.")
-                        .font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                        .font(Folio.Typo.caption).foregroundStyle(Folio.Palette.inkSecondary)
                 } else {
                     FlowWords(words: library.dictionary.words) { library.removeWord($0) }
                 }
             } else {
-                HStack(spacing: Bauhaus.Space.m - 4) {
-                    GlyphTile(systemImage: "character.book.closed", fill: Bauhaus.Palette.red, size: 32)
+                HStack(spacing: Folio.Space.m - 4) {
+                    GlyphTile(systemImage: "character.book.closed", fill: Folio.Palette.red, size: 32)
                     Text("Keep brand names and acronyms (iPhone, NASA, eBay) exactly as written in every guide with Pro.")
-                        .font(Bauhaus.Typo.body).fixedSize(horizontal: false, vertical: true)
+                        .font(Folio.Typo.body).fixedSize(horizontal: false, vertical: true)
                 }
                 TagButton(title: "See Pro plans", systemImage: "lock.open", filled: true) { store.paywallRequested = true }
             }
             Text("Built in: common acronyms and brands such as NASA, FBI, iPhone, macOS, YouTube and COVID-19.")
-                .font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                .font(Folio.Typo.caption).foregroundStyle(Folio.Palette.inkSecondary)
         }
     }
 
@@ -138,10 +138,10 @@ struct FlowWords: View {
     var onRemove: (String) -> Void
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: Bauhaus.Space.s)], alignment: .leading, spacing: Bauhaus.Space.s) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: Folio.Space.s)], alignment: .leading, spacing: Folio.Space.s) {
             ForEach(words, id: \.self) { w in
                 HStack(spacing: 4) {
-                    Text(w).font(Bauhaus.Typo.bodyBold).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(w).font(Folio.Typo.bodyBold).lineLimit(1).minimumScaleFactor(0.7)
                     Spacer(minLength: 0)
                     Button { onRemove(w) } label: { Image(systemName: "xmark").font(.system(size: 11, weight: .bold)) }
                         .buttonStyle(.plain)
@@ -149,7 +149,7 @@ struct FlowWords: View {
                 }
                 .padding(.horizontal, 8)
                 .frame(minHeight: 34)
-                .overlay(Rectangle().stroke(Bauhaus.Palette.ink, lineWidth: Bauhaus.Rule.regular))
+                .folioBorder()
             }
         }
     }

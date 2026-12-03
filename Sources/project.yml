@@ -13,7 +13,7 @@ settings:
     DEVELOPMENT_TEAM: Z64KRUX3W3
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "1.7"
-    CURRENT_PROJECT_VERSION: 9
+    CURRENT_PROJECT_VERSION: 10
 packages:
   TitleCaseKit:
     path: TitleCaseKit
@@ -98,7 +98,7 @@ targets:
       - path: ShareExtension
         excludes: ["ShareExtension.entitlements"]
       - path: Shared
-      - path: Title Capitalizr/Design/Bauhaus.swift
+      - path: Title Capitalizr/Design/Folio.swift
       - path: Title Capitalizr/Resources/Fonts
         buildPhase: resources
     dependencies:

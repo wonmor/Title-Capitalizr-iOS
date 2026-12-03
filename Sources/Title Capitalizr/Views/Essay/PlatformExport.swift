@@ -95,7 +95,7 @@ struct PDFPageImage: View {
                 .resizable().aspectRatio(size, contentMode: .fit)
             #endif
         } else {
-            Bauhaus.Palette.groundSoft.aspectRatio(8.5 / 11, contentMode: .fit)
+            Folio.Palette.groundSoft.aspectRatio(8.5 / 11, contentMode: .fit)
         }
     }
 }

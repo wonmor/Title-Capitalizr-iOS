@@ -78,6 +78,10 @@ final class SmartCapitalizer: ObservableObject {
 
     /// Reads the live state of the system model. Safe to call on any OS version.
     nonisolated static func systemAvailability() -> SmartModelAvailability {
+        #if DEBUG
+        // Screenshot runs on simulators, where the on-device model is never ready.
+        if ProcessInfo.processInfo.environment["TC_DEMO_AI_READY"] == "1" { return .available }
+        #endif
         #if canImport(FoundationModels)
         if #available(iOS 26, macOS 26, *) {
             switch SystemLanguageModel.default.availability {

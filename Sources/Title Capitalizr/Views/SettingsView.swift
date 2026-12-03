@@ -16,6 +16,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKeys.spellingChecksEnabled) private var spellingChecksEnabled = true
     @AppStorage(SettingsKeys.whyPanelEnabled) private var whyEnabled = true
 
+    @AppStorage(AppearanceChoice.key) private var appearance = AppearanceChoice.system.rawValue
     @Environment(\.dismiss) private var dismiss
     @State private var showingPaywall = false
     @ObservedObject private var library = LibraryStore.shared
@@ -27,28 +28,33 @@ struct SettingsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Bauhaus.Space.l) {
+            VStack(alignment: .leading, spacing: Folio.Space.l) {
                 #if os(iOS)
                 HStack {
-                    Text("SETTINGS").font(Bauhaus.Typo.title).tracking(1)
+                    Text("Settings").font(Folio.Typo.title)
                     Spacer()
                     TagButton(title: "Done", filled: true) { dismiss() }
                 }
                 #endif
 
                 section("Pro") {
-                    HStack(spacing: Bauhaus.Space.m - 4) {
-                        GlyphTile(systemImage: store.isPro ? "checkmark" : "lock", fill: store.isPro ? Bauhaus.Palette.blue : Bauhaus.Palette.red)
+                    HStack(spacing: Folio.Space.m - 4) {
+                        GlyphTile(systemImage: store.isPro ? "checkmark" : "lock", fill: store.isPro ? Folio.Palette.blue : Folio.Palette.red)
                         Text(proText)
-                            .font(Bauhaus.Typo.body).fixedSize(horizontal: false, vertical: true)
+                            .font(Folio.Typo.body).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                     }
-                    HStack(spacing: Bauhaus.Space.s) {
+                    HStack(spacing: Folio.Space.s) {
                         if !store.isPro { TagButton(title: "See plans", systemImage: "lock.open", filled: true) { showingPaywall = true } }
                         TagButton(title: "Restore purchases", systemImage: "arrow.clockwise") { Task { await store.restore() } }
                         Spacer(minLength: 0)
                     }
-                    if let m = store.message { Text(m).font(Bauhaus.Typo.caption) }
+                    if let m = store.message { Text(m).font(Folio.Typo.caption) }
+                }
+
+                section("Appearance") {
+                    Segmented(options: AppearanceChoice.allCases.map { ($0.rawValue, $0.name) }, selection: $appearance, identifierPrefix: "appearance")
+                    note("Paper in light, night paper in dark. System follows your device.")
                 }
 
                 section("Orchestr account") { accountSection }
@@ -64,12 +70,15 @@ struct SettingsView: View {
                 }
 
                 section("Apple Intelligence") {
-                    Checkbox(label: "Smart Capitalize", systemImage: "sparkles", isOn: $aiFeaturesEnabled)
-                    Checkbox(label: "Suggest alternative titles", systemImage: "text.badge.star", isOn: $alternativesEnabled)
-                        .disabled(!aiFeaturesEnabled)
+                    HStack(spacing: 10) {
+                        Image(systemName: availability.isAvailable ? "checkmark.seal" : "exclamationmark.triangle")
+                            .foregroundStyle(availability.isAvailable ? Folio.Palette.blue : Folio.Palette.redInk)
+                        Text(availability.isAvailable ? "Ready on this device" : "Not available").font(Folio.Typo.bodyBold)
+                    }
+                    Checkbox(label: "Title suggestions and rewrites", systemImage: "sparkles", isOn: $aiFeaturesEnabled)
                     note(availability.isAvailable
-                         ? "Pro: headline polish, grammar fix, Smart Capitalize and title ideas with the on-device Apple Intelligence model, plus filling gaps in an essay's heading."
-                         : "Apple Intelligence not available: \(availability.message) The rule-based capitalizer and formatter keep working as usual.")
+                         ? "Suggest uses the on-device Apple Intelligence model to propose titles for the kind of work you pick, and to shorten, clarify or add subtitles. The model only proposes wording: Title Capitalizr's own rules capitalize every suggestion. Free: \(SuggestQuota.freePerDay) suggestions a day. Pro: unlimited, plus headline polish, grammar fix and Smart Capitalize. Nothing is sent off your device."
+                         : "Why: \(availability.message) Apple Intelligence needs a supported iPhone, iPad or Mac with iOS 26, iPadOS 26 or macOS 26 or later, the feature turned on in Settings, and a supported language. Until then, Suggest offers rule-based title variants (templates, no AI), and every style guide works as usual.")
                 }
 
                 section("Checks") {
@@ -80,25 +89,25 @@ struct SettingsView: View {
                 }
 
                 section("Privacy") {
-                    HStack(alignment: .top, spacing: Bauhaus.Space.m - 4) {
+                    HStack(alignment: .top, spacing: Folio.Space.m - 4) {
                         Image(systemName: "lock.shield").font(.system(size: 18, weight: .semibold))
                         Text("Titles and essays are processed on your device and never uploaded. Network requests: downloading a Google Doc when you paste its link, and, only if you link an Orchestr account, checking that link.")
-                            .font(Bauhaus.Typo.body).fixedSize(horizontal: false, vertical: true)
+                            .font(Folio.Typo.body).fixedSize(horizontal: false, vertical: true)
                     }
                 }
 
                 Text("Developed and designed by John Seong")
-                    .font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                    .font(Folio.Typo.caption).foregroundStyle(Folio.Palette.inkSecondary)
             }
-            .padding(Bauhaus.Space.l)
+            .padding(Folio.Space.l)
         }
-        .bauhausScreen()
-        .sheet(isPresented: $showingPaywall) { PaywallView(store: store).bauhausSheet() }
+        .folioScreen()
+        .sheet(isPresented: $showingPaywall) { PaywallView(store: store).folioSheet() }
         .onDisappear { linkTask?.cancel() }
     }
 
     private var proText: String {
-        guard store.isPro else { return "Pro unlocks every style guide, batch mode, the developer text tools, the custom dictionary, Shortcuts actions, Apple Intelligence polish and the essay formatter." }
+        guard store.isPro else { return "Free: one title at a time in APA 7 and MLA 9, with every word explained. Pro unlocks all 19 guides, compare, batch and document mode, unlimited suggestions, the exceptions dictionary, export, Shortcuts actions and the essay formatter." }
         switch store.grantedBy {
         case "allaccess": return "Pro is active through Orchestr All Access."
         default: return "Pro is active: every style guide and tool is unlocked."
@@ -109,16 +118,16 @@ struct SettingsView: View {
     private var accountSection: some View {
         if let claims = store.link.claims {
             note("Linked\(claims.em.map { " as \($0)" } ?? ""). Orchestr All Access bought in any Orchestr app unlocks Pro here.")
-            HStack(spacing: Bauhaus.Space.s) {
+            HStack(spacing: Folio.Space.s) {
                 TagButton(title: "Unlink", systemImage: "minus.circle") { Task { await store.link.unlink(); await store.refresh() } }
                 TagButton(title: "Delete account", systemImage: "person.crop.circle.badge.xmark") { openURL(OrchestrLink.deleteAccountURL) }
                 Spacer(minLength: 0)
             }
         } else if let code = linkCode {
-            VStack(alignment: .leading, spacing: Bauhaus.Space.s) {
-                Text(code.userCode).font(Bauhaus.Typo.font(30, weight: .bold, relativeTo: .title)).tracking(3).textSelection(.enabled)
+            VStack(alignment: .leading, spacing: Folio.Space.s) {
+                Text(code.userCode).font(Folio.Typo.font(30, weight: .bold, relativeTo: .title)).tracking(3).textSelection(.enabled)
                 note("Approve this code on the page that opened. This screen updates by itself.")
-                HStack(spacing: Bauhaus.Space.s) {
+                HStack(spacing: Folio.Space.s) {
                     TagButton(title: "Open page again", systemImage: "safari") { openURL(code.url) }
                     TagButton(title: "Cancel", systemImage: "xmark") { linkTask?.cancel(); linkCode = nil }
                     Spacer(minLength: 0)
@@ -128,7 +137,7 @@ struct SettingsView: View {
             note("Optional. Link a free Orchestr account to use Orchestr All Access from your other Orchestr apps here. Not needed to buy or use Pro.")
             TagButton(title: "Link Orchestr account", systemImage: "link") { startLink() }
         }
-        if let linkMessage { Text(linkMessage).font(Bauhaus.Typo.caption) }
+        if let linkMessage { Text(linkMessage).font(Folio.Typo.caption) }
     }
 
     private func startLink() {
@@ -153,13 +162,13 @@ struct SettingsView: View {
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: Bauhaus.Space.s) {
+        VStack(alignment: .leading, spacing: Folio.Space.s) {
             SectionTitle(title)
             content()
         }
     }
 
     private func note(_ text: String) -> some View {
-        Text(text).font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary).fixedSize(horizontal: false, vertical: true)
+        Text(text).font(Folio.Typo.caption).foregroundStyle(Folio.Palette.inkSecondary).fixedSize(horizontal: false, vertical: true)
     }
 }

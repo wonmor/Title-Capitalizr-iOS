@@ -18,7 +18,7 @@ struct Title_CapitalizrApp: App {
     #endif
 
     init() {
-        Bauhaus.registerFonts()
+        Folio.registerFonts()
         Task { @MainActor in ProStore.shared.start() }
     }
 
@@ -97,6 +97,14 @@ struct EditorCommands: Commands {
             Button("Next Style Guide") { model?.stepGuide(1) }
                 .keyboardShortcut("]", modifiers: .command)
                 .disabled(model == nil)
+            Button("Choose Style Guide...") { model?.showingGuidePicker = true }
+                .disabled(model == nil)
+            Menu("Writing") {
+                ForEach(WorkType.allCases) { w in
+                    Button(w.displayName) { model?.setWork(w) }
+                }
+            }
+            .disabled(model == nil)
             Divider()
             ForEach(Workspace.allCases) { w in
                 Button(w.name) { model?.workspace = w }

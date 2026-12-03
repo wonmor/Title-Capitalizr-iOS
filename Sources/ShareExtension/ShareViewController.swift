@@ -14,7 +14,7 @@ import UniformTypeIdentifiers
 final class ShareViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
-        Bauhaus.registerFonts()
+        Folio.registerFonts()
         let model = ShareModel()
         let host = UIHostingController(rootView: ShareRoot(model: model, done: { [weak self] in
             self?.extensionContext?.completeRequest(returningItems: nil)
@@ -85,44 +85,44 @@ struct ShareRoot: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Bauhaus.Space.m) {
+            VStack(alignment: .leading, spacing: Folio.Space.m) {
                 HStack {
-                    Text("TITLE CAPITALIZR").font(Bauhaus.Typo.title).tracking(1)
+                    Text("TITLE CAPITALIZR").font(Folio.Typo.title).tracking(1)
                     Spacer()
                     TagButton(title: "Done", filled: true, action: done)
                 }
-                HRule(thickness: Bauhaus.Rule.heavy)
+                HRule(thickness: Folio.Rule.heavy)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 0)], spacing: 0) {
-                    ForEach(StyleGuide.allCases) { g in
+                    ForEach(StyleGuide.pickerOrder) { g in
                         let locked = !(g.isFree || model.isPro)
                         Button { if !locked { model.guide = g } } label: {
                             HStack(spacing: 4) {
-                                Text(g.shortName.uppercased()).font(Bauhaus.Typo.button).lineLimit(1).minimumScaleFactor(0.7)
+                                Text(g.shortName.uppercased()).font(Folio.Typo.button).lineLimit(1).minimumScaleFactor(0.7)
                                 if locked { Image(systemName: "lock.fill").font(.system(size: 10, weight: .bold)) }
                             }
-                            .foregroundStyle(g == model.guide ? Bauhaus.Palette.ground : (locked ? Bauhaus.Palette.inkDisabled : Bauhaus.Palette.ink))
-                            .frame(maxWidth: .infinity, minHeight: Bauhaus.tapTarget)
-                            .background(g == model.guide ? Bauhaus.Palette.blue : Bauhaus.Palette.ground)
-                            .overlay(Rectangle().stroke(Bauhaus.Palette.ink, lineWidth: Bauhaus.Rule.thin))
+                            .foregroundStyle(g == model.guide ? Folio.Palette.ground : (locked ? Folio.Palette.inkDisabled : Folio.Palette.ink))
+                            .frame(maxWidth: .infinity, minHeight: Folio.tapTarget)
+                            .background(g == model.guide ? Folio.Palette.blue : Folio.Palette.ground)
+                            .folioBorder()
                         }
                         .buttonStyle(.plain)
                         .disabled(locked)
                         .accessibilityLabel(g.displayName + (locked ? ", Pro" : ""))
                     }
                 }
-                .overlay(Rectangle().stroke(Bauhaus.Palette.ink, lineWidth: Bauhaus.Rule.regular))
+                .folioBorder()
                 if !model.isPro {
                     Text("More style guides are part of Title Capitalizr Pro. Open the app to see the plans.")
-                        .font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                        .font(Folio.Typo.caption).foregroundStyle(Folio.Palette.inkSecondary)
                 }
                 Panel {
                     Text(model.input.isEmpty ? "Waiting for text" : model.output)
-                        .font(Bauhaus.Typo.result)
+                        .font(Folio.Typo.result)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(Bauhaus.Space.m)
+                        .padding(Folio.Space.m)
                 }
-                HStack(spacing: Bauhaus.Space.s) {
+                HStack(spacing: Folio.Space.s) {
                     BarButton(title: copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc", kind: .action) {
                         UIPasteboard.general.string = model.output
                         model.save()
@@ -135,8 +135,8 @@ struct ShareRoot: View {
                 }
                 .disabled(model.input.isEmpty)
             }
-            .padding(Bauhaus.Space.l)
+            .padding(Folio.Space.l)
         }
-        .bauhausScreen()
+        .folioScreen()
     }
 }

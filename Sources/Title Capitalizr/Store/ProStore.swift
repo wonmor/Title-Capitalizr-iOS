@@ -8,10 +8,12 @@
 //  app returns to the foreground. The flag is mirrored into the shared vault so the share
 //  extension and the widgets can read it.
 //
-//  Free: title case in Title Case, MLA and APA, history and favourites, the basic text tools
-//  (UPPER, lower, Sentence case, trim spaces, remove line breaks), spelling and grammar checks.
-//  Pro: every style guide, batch mode, the developer text tools, custom dictionary, Shortcuts
-//  actions and the Mac Services menu, Apple Intelligence polish, and the essay formatter.
+//  Free: one title at a time in APA 7 and MLA 9 with every word explained, history and favourites,
+//  the basic text tools (UPPER, lower, Sentence case, trim spaces, remove line breaks), spelling and
+//  grammar checks, rule-based title variants and 3 Apple Intelligence title suggestions a day.
+//  Pro: all 19 guides, compare, batch and document mode, the developer text tools, custom exceptions
+//  dictionary, export, unlimited AI suggestions and rewrites, Shortcuts actions and the Mac Services
+//  menu, and the essay formatter.
 //
 
 import Combine
@@ -21,9 +23,10 @@ import SwiftUI
 import TitleCaseKit
 
 enum ProProductID {
+    static let monthly = "com.johnseong.titlecapitalizr.pro.monthly"
     static let yearly = "com.johnseong.titlecapitalizr.pro.yearly"
     static let lifetime = "com.johnseong.titlecapitalizr.pro.lifetime"
-    static let own = [yearly, lifetime]
+    static let own = [yearly, monthly, lifetime]
     static let allAccessAnnual = "com.johnseong.titlecapitalizr.allaccess.annual"
     static let allAccessMonthly = "com.johnseong.titlecapitalizr.allaccess.monthly"
     static let all = [allAccessAnnual, allAccessMonthly] + own
@@ -48,17 +51,18 @@ enum ProEntitlementPolicy {
 
 /// What Pro unlocks, used by the paywall and by locked controls.
 enum ProFeature: String, CaseIterable, Identifiable {
-    case guides, batch, tools, dictionary, shortcuts, ai, essay
+    case guides, suggest, compare, batch, dictionary, tools, shortcuts, essay
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .guides: return "All ten style guides: AP, APA, Chicago, MLA, Bluebook, AMA, NYT, Wikipedia, sentence case and title case"
-        case .batch: return "Batch mode for lists, file names and CSV columns"
+        case .guides: return "All 19 guides: Chicago, AP, IEEE, AMA, Bluebook, Harvard, Vancouver, ACS, NLM, APA reference and more"
+        case .suggest: return "Unlimited Apple Intelligence title suggestions, Shorten, Make clearer and subtitles"
+        case .compare: return "Compare one title in up to eight guides side by side"
+        case .batch: return "Batch and document mode: fix every heading in a paper at once, lists, file names and CSV"
+        case .dictionary: return "Your own exceptions dictionary for names, brands and acronyms"
         case .tools: return "camelCase, snake_case, kebab-case, slugs and smart quotes"
-        case .dictionary: return "Custom dictionary for brand names and acronyms"
-        case .shortcuts: return Platform.isMac ? "Shortcuts actions and the Services menu" : "Shortcuts actions and Siri"
-        case .ai: return "Apple Intelligence headline polish and grammar fix"
+        case .shortcuts: return Platform.isMac ? "Shortcuts actions, the Services menu and export" : "Shortcuts actions, Siri and export"
         case .essay: return "Essay formatter with Word, PDF, RTF and text export"
         }
     }
@@ -66,12 +70,13 @@ enum ProFeature: String, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .guides: return "books.vertical"
-        case .batch: return "list.bullet.rectangle"
-        case .tools: return "chevron.left.forwardslash.chevron.right"
+        case .suggest: return "sparkles"
+        case .compare: return "rectangle.split.3x1"
+        case .batch: return "doc.plaintext"
         case .dictionary: return "character.book.closed"
+        case .tools: return "chevron.left.forwardslash.chevron.right"
         case .shortcuts: return "square.stack.3d.up"
-        case .ai: return "sparkles"
-        case .essay: return "doc.text"
+        case .essay: return "doc.richtext"
         }
     }
 }

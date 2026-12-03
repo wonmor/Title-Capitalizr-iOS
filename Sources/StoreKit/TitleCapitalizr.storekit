@@ -104,6 +104,32 @@
           "subscriptionGroupID": "21640011",
           "type": "RecurringSubscription",
           "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "1.99",
+          "familyShareable": false,
+          "groupNumber": 4,
+          "internalID": "6840011099",
+          "introductoryOffer": {
+            "internalID": "6840011098",
+            "paymentMode": "free",
+            "subscriptionPeriod": "P1W"
+          },
+          "localizations": [
+            {
+              "description": "Every guide, suggestions, compare and batch, monthly",
+              "displayName": "Pro Monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.johnseong.titlecapitalizr.pro.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Pro Monthly",
+          "subscriptionGroupID": "21640011",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
         }
       ]
     }

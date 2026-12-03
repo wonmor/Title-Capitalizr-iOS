@@ -10,6 +10,9 @@
 import SwiftUI
 import TitleCaseKit
 import UniformTypeIdentifiers
+#if os(macOS)
+import AppKit
+#endif
 
 struct ContentView: View {
     @StateObject private var model = EditorModel()
@@ -35,13 +38,13 @@ struct ContentView: View {
             if useSplit { splitLayout } else { compactLayout }
         }
         .focusedSceneObject(model)
-        .bauhausScreen()
-        .sheet(isPresented: $model.showingPaywall) { PaywallView(store: store).bauhausSheet() }
-        .sheet(isPresented: $showingSettings) { SettingsView(store: store).bauhausSheet() }
+        .folioScreen()
+        .sheet(isPresented: $model.showingPaywall) { PaywallView(store: store).folioSheet() }
+        .sheet(isPresented: $showingSettings) { SettingsView(store: store).folioSheet() }
         .sheet(isPresented: $model.showingHistory) {
             HistoryView(library: library, onSelect: { model.restore($0); model.showingHistory = false }, showsDone: true)
-                .bauhausScreen()
-                .bauhausSheet()
+                .folioScreen()
+                .folioSheet()
         }
         .onOpenURL { url in
             if model.handle(url: url) { return }
@@ -113,15 +116,15 @@ struct ContentView: View {
 
     private var detailColumn: some View {
             ScrollViewReader { proxy in ScrollView {
-                VStack(alignment: .leading, spacing: Bauhaus.Space.l) {
+                VStack(alignment: .leading, spacing: Folio.Space.l) {
                     detailHeader
                     workspaceContent(wide: true)
                 }
-                .padding(Bauhaus.Space.l)
+                .padding(Folio.Space.l)
                 .frame(maxWidth: 1180)
                 .frame(maxWidth: .infinity)
             }
-            .background(Bauhaus.Palette.ground)
+            .background(Folio.Palette.ground)
             .onAppear { demoScroll(proxy) }
             }
             #if os(iOS)
@@ -133,21 +136,20 @@ struct ContentView: View {
 
     private var compactLayout: some View {
         ScrollViewReader { proxy in ScrollView {
-            VStack(alignment: .leading, spacing: Bauhaus.Space.l) {
+            VStack(alignment: .leading, spacing: Folio.Space.l) {
                 Masthead(onHistory: { hideKeyboard(); model.showingHistory = true },
                          onSettings: { hideKeyboard(); showingSettings = true })
-                Segmented(options: Workspace.allCases.map { ($0, $0 == .tools ? "Tools" : $0.name) },
-                          selection: $model.workspace, identifierPrefix: "mode")
+                PhoneWorkspaceBar(selection: $model.workspace)
                 workspaceContent(wide: false)
-                Text("Designed by John Seong")
-                    .font(Bauhaus.Typo.caption)
-                    .foregroundStyle(Bauhaus.Palette.inkSecondary)
+                Text("Title Capitalizr | Designed by John Seong")
+                    .font(Folio.Typo.caption)
+                    .foregroundStyle(Folio.Palette.inkSecondary)
                     .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.top, Bauhaus.Space.m)
+                    .padding(.top, Folio.Space.m)
             }
-            .padding(.horizontal, Bauhaus.Space.m + 4)
-            .padding(.top, Bauhaus.Space.m)
-            .padding(.bottom, Bauhaus.Space.xl)
+            .padding(.horizontal, Folio.Space.m + 4)
+            .padding(.top, Folio.Space.m)
+            .padding(.bottom, Folio.Space.xl)
             .frame(maxWidth: 720)
             .frame(maxWidth: .infinity)
         }
@@ -159,18 +161,10 @@ struct ContentView: View {
     }
 
     private var detailHeader: some View {
-        VStack(alignment: .leading, spacing: Bauhaus.Space.s) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(model.workspace.name.uppercased()).font(Bauhaus.Typo.display).tracking(1)
-                Spacer()
-            }
-            HStack(spacing: 0) {
-                Bauhaus.Palette.red.frame(width: 48, height: Bauhaus.Rule.heavy)
-                Bauhaus.Palette.yellow.frame(width: 48, height: Bauhaus.Rule.heavy)
-                Bauhaus.Palette.blue.frame(width: 48, height: Bauhaus.Rule.heavy)
-                Bauhaus.Palette.ink.frame(height: Bauhaus.Rule.heavy).frame(maxWidth: .infinity)
-            }
-            .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 4) {
+            SmallCaps(model.workspace.subtitle)
+            Text(model.workspace.name).font(Folio.Typo.display)
+                .accessibilityAddTraits(.isHeader)
         }
     }
 
@@ -195,6 +189,8 @@ struct ContentView: View {
     private func workspaceContent(wide: Bool) -> some View {
         switch model.workspace {
         case .title: TitleWorkspaceView(model: model, store: store, library: library, wide: wide)
+        case .suggest: SuggestView(model: model, store: store, library: library, wide: wide)
+        case .compare: CompareView(model: model, store: store, library: library, wide: wide)
         case .batch: BatchView(model: model, store: store, wide: wide)
         case .tools: ToolsView(model: model, store: store, wide: wide)
         case .essay: EssayView(workspace: essay, store: store)
@@ -205,11 +201,11 @@ struct ContentView: View {
     private var toast: some View {
         if let text = model.flash {
             Label(text, systemImage: "checkmark")
-                .font(Bauhaus.Typo.button)
-                .foregroundStyle(Bauhaus.Palette.ground)
-                .padding(.horizontal, Bauhaus.Space.m).padding(.vertical, Bauhaus.Space.s + 2)
-                .background(Bauhaus.Palette.ink)
-                .padding(.bottom, Bauhaus.Space.l)
+                .font(Folio.Typo.button)
+                .foregroundStyle(Folio.Palette.ground)
+                .padding(.horizontal, Folio.Space.m).padding(.vertical, Folio.Space.s + 2)
+                .background(Folio.Palette.ink, in: RoundedRectangle(cornerRadius: 10))
+                .padding(.bottom, Folio.Space.l)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .accessibilityAddTraits(.updatesFrequently)
         }
@@ -220,10 +216,31 @@ struct ContentView: View {
     /// TC_DEMO_TOOL, TC_DEMO_SAMPLE=1, TC_DEMO_STYLE (essay), TC_DEMO_SHOW_SETTINGS, TC_DEMO_PAYWALL, TC_DEMO_HISTORY.
     private func applyDemoEnvironment() {
         let env = ProcessInfo.processInfo.environment
+        #if os(macOS) && DEBUG
+        if let size = env["TC_DEMO_WINDOW"]?.split(separator: "x").compactMap({ Double($0) }), size.count == 2 {
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                if let w = NSApp.windows.first(where: { $0.isVisible }) {
+                    w.setContentSize(NSSize(width: size[0], height: size[1]))
+                    w.setFrameOrigin(NSPoint(x: 40, y: 40))
+                }
+            }
+        }
+        #endif
         if let m = env["TC_DEMO_MODE"], let parsed = Workspace(rawValue: m) { model.workspace = parsed }
         if let g = env["TC_DEMO_GUIDE"], let guide = StyleGuide(rawValue: g) { model.guide = guide }
+        if let w = env["TC_DEMO_WORK"].flatMap(WorkType.init(rawValue:)) { model.workType = w }
+        if let f = env["TC_DEMO_FIELD"].flatMap(Field.init(rawValue:)) { model.field = f }
+        if let a = env["TC_DEMO_AUDIENCE"] { model.audience = a }
+        if let g = env["TC_DEMO_GUIDE"], let guide = StyleGuide(rawValue: g) { model.guide = guide }
         if let t = env["TC_DEMO_TITLE"], model.input.isEmpty { model.input = t }
+        if let c = env["TC_DEMO_COMPARE"] { model.compareGuides = c.split(separator: ",").compactMap { StyleGuide(rawValue: String($0)) } }
+        if env["TC_DEMO_PICKER"] == "1" { model.showingGuidePicker = true }
+        if let i = env["TC_DEMO_WORD"].flatMap(Int.init) {
+            Task { @MainActor in try? await Task.sleep(nanoseconds: 400_000_000); model.selectedWord = i }
+        }
         if let b = env["TC_DEMO_BATCH"] { model.batchInput = b.replacingOccurrences(of: "\\n", with: "\n") }
+        if env["TC_DEMO_BATCH_DOC"] == "1" { model.batchOptions.mode = .headings }
         if env["TC_DEMO_BATCH_CSV"] == "1" { model.batchOptions.mode = .csvColumn; model.batchOptions.csvColumn = Int(env["TC_DEMO_BATCH_COL"] ?? "0") ?? 0 }
         if let t = env["TC_DEMO_TOOLS"] { model.toolsInput = t.replacingOccurrences(of: "\\n", with: "\n") }
         if let t = env["TC_DEMO_TOOL"], let tool = TextTool(rawValue: t) { model.tool = tool }
@@ -255,46 +272,67 @@ struct Masthead: View {
     var onSettings: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center, spacing: Bauhaus.Space.m - 4) {
-                Image("AppIconPreview")
-                    .resizable()
-                    .frame(width: 52, height: 52)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: -6) {
-                    Text("TITLE").font(Bauhaus.Typo.display).tracking(1)
-                    Text("CAPITALIZR").font(Bauhaus.Typo.display).tracking(1).foregroundStyle(Bauhaus.Palette.blue)
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("Title Capitalizr")
-                .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
-                squareButton("clock.arrow.circlepath", "History", action: onHistory)
-                squareButton("gearshape", "Settings", action: onSettings)
+        HStack(alignment: .center, spacing: 12) {
+            Image("AppIconPreview")
+                .resizable()
+                .frame(width: 40, height: 40)
+                .clipShape(RoundedRectangle(cornerRadius: 9))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Title Capitalizr").font(Folio.Typo.serif(24, weight: .semibold, relativeTo: .title2))
+                SmallCaps("Titles by the book")
             }
-            .padding(.bottom, Bauhaus.Space.m - 4)
-            HStack(spacing: 0) {
-                Bauhaus.Palette.red.frame(height: Bauhaus.Rule.heavy)
-                Bauhaus.Palette.yellow.frame(height: Bauhaus.Rule.heavy)
-                Bauhaus.Palette.blue.frame(height: Bauhaus.Rule.heavy)
-                Bauhaus.Palette.ink.frame(height: Bauhaus.Rule.heavy).frame(maxWidth: .infinity)
-            }
-            .accessibilityHidden(true)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Title Capitalizr")
+            .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            glyphButton("clock.arrow.circlepath", "History", action: onHistory)
+            glyphButton("gearshape", "Settings", action: onSettings)
         }
     }
 
-    private func squareButton(_ glyph: String, _ label: String, action: @escaping () -> Void) -> some View {
+    private func glyphButton(_ glyph: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: glyph)
-                .font(.system(size: 18, weight: .semibold))
-                .frame(width: Bauhaus.tapTarget, height: Bauhaus.tapTarget)
-                .overlay(Rectangle().stroke(Bauhaus.Palette.ink, lineWidth: Bauhaus.Rule.regular))
+                .font(.system(size: 18))
+                .foregroundStyle(Folio.Palette.ink)
+                .frame(width: Folio.tapTarget, height: Folio.tapTarget)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
+    }
+}
+
+/// iPhone: workspaces as a scrolling row of glyph + name tabs with an ink-blue underline.
+struct PhoneWorkspaceBar: View {
+    @Binding var selection: Workspace
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 18) {
+                ForEach(Workspace.allCases) { w in
+                    let on = w == selection
+                    Button { selection = w } label: {
+                        VStack(spacing: 5) {
+                            Label(w.shortName, systemImage: w.systemImage)
+                                .font(Folio.Typo.font(15, weight: on ? .semibold : .regular, relativeTo: .callout))
+                                .foregroundStyle(on ? Folio.Palette.blue : Folio.Palette.inkSecondary)
+                            (on ? Folio.Palette.blue : Color.clear).frame(height: 2)
+                        }
+                        .fixedSize()
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("mode-\(w.shortName)")
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, 2)
+        }
+        .overlay(alignment: .bottom) { HRule() }
     }
 }
 
@@ -317,49 +355,51 @@ struct SidebarView: View {
     /// Mac: a plain Bauhaus column (no vibrancy material), same sections as the iPad list.
     private var macBody: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Bauhaus.Space.l) {
+            VStack(alignment: .leading, spacing: Folio.Space.l) {
                 macSection("Workspaces") {
                     ForEach(Workspace.allCases) { w in
                         macRow(selected: model.workspace == w) { model.workspace = w } label: {
-                            Label(w.name, systemImage: w.systemImage).font(Bauhaus.Typo.bodyBold)
+                            Label(w.name, systemImage: w.systemImage).font(Folio.Typo.bodyBold)
                         }
                     }
                 }
-                macSection("Style guides") {
-                    ForEach(StyleGuide.allCases) { g in
+                ForEach(GuideFamily.allCases) { fam in
+                macSection(fam.displayName) {
+                    ForEach(StyleGuide.pickerOrder.filter { $0.family == fam }) { g in
                         macRow(selected: false) { model.workspace = .title; model.choose(g) } label: {
                             HStack(spacing: 6) {
                                 Image(systemName: "checkmark").font(.system(size: 11, weight: .bold))
-                                    .foregroundStyle(Bauhaus.Palette.blue).opacity(g == model.guide ? 1 : 0).frame(width: 14)
-                                Text(g.displayName).font(Bauhaus.Typo.body)
+                                    .foregroundStyle(Folio.Palette.blue).opacity(g == model.guide ? 1 : 0).frame(width: 14)
+                                Text(g.displayName).font(Folio.Typo.body)
                                 Spacer(minLength: 0)
-                                if !store.isUnlocked(g) { Image(systemName: "lock").font(.system(size: 11)).foregroundStyle(Bauhaus.Palette.redInk) }
+                                if !store.isUnlocked(g) { Image(systemName: "lock").font(.system(size: 11)).foregroundStyle(Folio.Palette.redInk) }
                             }
                         }
                         .accessibilityLabel(g.displayName + (store.isUnlocked(g) ? "" : ", Pro"))
                     }
+                }
                 }
                 if !library.favorites.isEmpty {
                     macSection("Favourites") { ForEach(library.favorites) { e in macEntry(e) } }
                 }
                 macSection("History") {
                     if library.recents.isEmpty {
-                        Text("Copied titles appear here.").font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                        Text("Copied titles appear here.").font(Folio.Typo.caption).foregroundStyle(Folio.Palette.inkSecondary)
                     }
                     ForEach(library.recents.prefix(40)) { e in macEntry(e) }
                 }
             }
-            .padding(.horizontal, Bauhaus.Space.m)
-            .padding(.vertical, Bauhaus.Space.m)
+            .padding(.horizontal, Folio.Space.m)
+            .padding(.vertical, Folio.Space.m)
         }
-        .background(Bauhaus.Palette.groundSoft)
-        .overlay(alignment: .trailing) { VRule(thickness: Bauhaus.Rule.regular) }
+        .background(Folio.Palette.groundSoft)
+        .overlay(alignment: .trailing) { VRule(thickness: Folio.Rule.regular) }
     }
 
     private func macSection<C: View>(_ title: String, @ViewBuilder content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             header(title)
-            HRule(thickness: Bauhaus.Rule.thick).padding(.bottom, 4)
+            HRule().padding(.bottom, 4)
             content()
         }
     }
@@ -367,10 +407,10 @@ struct SidebarView: View {
     private func macRow<L: View>(selected: Bool, action: @escaping () -> Void, @ViewBuilder label: () -> L) -> some View {
         Button(action: action) {
             label()
-                .foregroundStyle(selected ? Bauhaus.Palette.ground : Bauhaus.Palette.ink)
+                .foregroundStyle(selected ? Folio.Palette.ground : Folio.Palette.ink)
                 .padding(.horizontal, 8).padding(.vertical, 5)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(selected ? Bauhaus.Palette.blue : Color.clear)
+                .background(selected ? Folio.Palette.blue : Color.clear)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -379,8 +419,8 @@ struct SidebarView: View {
     private func macEntry(_ e: HistoryEntry) -> some View {
         macRow(selected: false) { model.restore(e) } label: {
             VStack(alignment: .leading, spacing: 1) {
-                Text(e.output).font(Bauhaus.Typo.body).lineLimit(2)
-                Text(e.guide.shortName.uppercased()).font(Bauhaus.Typo.section).tracking(1).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                Text(e.output).font(Folio.Typo.prose).lineLimit(2)
+                Text(e.guide.shortName.uppercased()).font(Folio.Typo.section).tracking(1).foregroundStyle(Folio.Palette.inkSecondary)
             }
         }
         .draggable(e.output)
@@ -401,31 +441,33 @@ struct SidebarView: View {
             Section {
                 ForEach(Workspace.allCases) { w in
                     padRow(selected: model.workspace == w) { model.workspace = w } label: {
-                        Label(w.name, systemImage: w.systemImage).font(Bauhaus.Typo.bodyBold)
+                        Label(w.name, systemImage: w.systemImage).font(Folio.Typo.bodyBold)
                     }
                     .accessibilityIdentifier("sidebar-\(w.rawValue)")
                     .accessibilityAddTraits(model.workspace == w ? .isSelected : [])
                 }
             } header: { header("Workspaces") }
 
+            ForEach(GuideFamily.allCases) { fam in
             Section {
-                ForEach(StyleGuide.allCases) { g in
+                ForEach(StyleGuide.pickerOrder.filter { $0.family == fam }) { g in
                     padRow(selected: false) { model.workspace = .title; model.choose(g) } label: {
                         HStack {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(Bauhaus.Palette.blue)
+                                .foregroundStyle(Folio.Palette.blue)
                                 .opacity(g == model.guide ? 1 : 0)
                                 .frame(width: 18)
-                            Text(g.displayName).font(Bauhaus.Typo.body)
+                            Text(g.displayName).font(Folio.Typo.body)
                             Spacer()
-                            if !store.isUnlocked(g) { Image(systemName: "lock").font(.caption).foregroundStyle(Bauhaus.Palette.redInk) }
+                            if !store.isUnlocked(g) { Image(systemName: "lock").font(.caption).foregroundStyle(Folio.Palette.redInk) }
                         }
                     }
                     .accessibilityLabel(g.displayName + (store.isUnlocked(g) ? "" : ", Pro"))
                     .accessibilityAddTraits(g == model.guide ? .isSelected : [])
                 }
-            } header: { header("Style guides") }
+            } header: { header(fam.displayName) }
+            }
 
             if !library.favorites.isEmpty {
                 Section {
@@ -435,7 +477,7 @@ struct SidebarView: View {
 
             Section {
                 if library.recents.isEmpty {
-                    Text("Copied titles appear here.").font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                    Text("Copied titles appear here.").font(Folio.Typo.caption).foregroundStyle(Folio.Palette.inkSecondary)
                         .listRowBackground(Color.clear)
                 }
                 ForEach(library.recents.prefix(40)) { e in entryRow(e) }
@@ -443,31 +485,31 @@ struct SidebarView: View {
         }
         .listStyle(.sidebar)
         .scrollContentBackground(.hidden)
-        .background(Bauhaus.Palette.groundSoft)
+        .background(Folio.Palette.groundSoft)
         .navigationTitle("Title Capitalizr")
     }
 
     private func padRow<L: View>(selected: Bool, action: @escaping () -> Void, @ViewBuilder label: () -> L) -> some View {
         Button(action: action) {
             label()
-                .foregroundStyle(selected ? Bauhaus.Palette.ground : Bauhaus.Palette.ink)
-                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                .foregroundStyle(selected ? Folio.Palette.ground : Folio.Palette.ink)
+                .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .pointerHover()
-        .listRowBackground(selected ? Bauhaus.Palette.blue : Color.clear)
+        .listRowBackground(RoundedRectangle(cornerRadius: 9).fill(selected ? Folio.Palette.blue : Color.clear).padding(.horizontal, 10))
     }
 
     private func header(_ text: String) -> some View {
-        Text(text.uppercased()).font(Bauhaus.Typo.section).tracking(1.4).foregroundStyle(Bauhaus.Palette.ink)
+        SmallCaps(text)
     }
 
     private func entryRow(_ e: HistoryEntry) -> some View {
         padRow(selected: false) { model.restore(e) } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(e.output).font(Bauhaus.Typo.body).lineLimit(2)
-                Text(e.guide.shortName.uppercased()).font(Bauhaus.Typo.section).tracking(1).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                Text(e.output).font(Folio.Typo.prose).lineLimit(2)
+                Text(e.guide.shortName.uppercased()).font(Folio.Typo.section).tracking(1).foregroundStyle(Folio.Palette.inkSecondary)
             }
         }
         .draggable(e.output)
@@ -481,7 +523,7 @@ struct SidebarView: View {
         .swipeActions {
             Button(role: .destructive) { library.delete(e) } label: { Label("Delete", systemImage: "trash") }
             Button { library.toggleFavorite(e) } label: { Label("Favourite", systemImage: e.favorite ? "star.slash" : "star") }
-                .tint(Bauhaus.Palette.yellow)
+                .tint(Folio.Palette.yellow)
         }
     }
 }

@@ -102,34 +102,84 @@ final class LibraryStore: ObservableObject {
 }
 
 enum Workspace: String, CaseIterable, Identifiable {
-    case title, batch, tools, essay
+    case title, suggest, compare, batch, tools, essay
     var id: String { rawValue }
 
     var name: String {
         switch self {
         case .title: return "Title"
-        case .batch: return "Batch"
+        case .suggest: return "Suggest"
+        case .compare: return "Compare"
+        case .batch: return "Batch and documents"
         case .tools: return "Text tools"
         case .essay: return "Essay"
+        }
+    }
+
+    var shortName: String {
+        switch self {
+        case .batch: return "Batch"
+        case .tools: return "Tools"
+        default: return name
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .title: return "One title, every rule explained"
+        case .suggest: return "Better titles for the kind of work"
+        case .compare: return "The same title in several guides"
+        case .batch: return "Lists, file names, CSV and whole documents"
+        case .tools: return "Case and punctuation tools"
+        case .essay: return "Format a paper in a style"
         }
     }
 
     var systemImage: String {
         switch self {
         case .title: return "textformat"
-        case .batch: return "list.bullet.rectangle"
+        case .suggest: return "sparkles"
+        case .compare: return "rectangle.split.3x1"
+        case .batch: return "doc.plaintext"
         case .tools: return "wrench.and.screwdriver"
-        case .essay: return "doc.text"
+        case .essay: return "doc.richtext"
         }
     }
 
     var shortcutKey: KeyEquivalent {
         switch self {
         case .title: return "1"
-        case .batch: return "2"
-        case .tools: return "3"
-        case .essay: return "4"
+        case .suggest: return "2"
+        case .compare: return "3"
+        case .batch: return "4"
+        case .tools: return "5"
+        case .essay: return "6"
         }
+    }
+}
+
+/// Free AI title suggestions: three a day without Pro.
+enum SuggestQuota {
+    static let freePerDay = 3
+    private static let dayKey = "suggestQuotaDay", countKey = "suggestQuotaCount"
+
+    static func today(_ now: Date = Date()) -> String {
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: now)
+        return "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
+    }
+
+    static func used(defaults: UserDefaults = .standard, now: Date = Date()) -> Int {
+        defaults.string(forKey: dayKey) == today(now) ? defaults.integer(forKey: countKey) : 0
+    }
+
+    static func remaining(defaults: UserDefaults = .standard, now: Date = Date()) -> Int {
+        max(0, freePerDay - used(defaults: defaults, now: now))
+    }
+
+    static func consume(defaults: UserDefaults = .standard, now: Date = Date()) {
+        let n = used(defaults: defaults, now: now) + 1
+        defaults.set(today(now), forKey: dayKey)
+        defaults.set(n, forKey: countKey)
     }
 }
 
@@ -151,6 +201,15 @@ final class EditorModel: ObservableObject {
     @Published var tool: TextTool = .upper { didSet { recomputeTool() } }
     @Published private(set) var toolOutput: String = ""
 
+    // Context: what the title is for.
+    @Published var workType: WorkType { didSet { UserDefaults.standard.set(workType.rawValue, forKey: "workType") } }
+    @Published var field: Field { didSet { UserDefaults.standard.set(field.rawValue, forKey: "field") } }
+    @Published var audience: String { didSet { UserDefaults.standard.set(audience, forKey: "audience") } }
+    /// The word whose rule is open on the sheet.
+    @Published var selectedWord: Int?
+    @Published var compareGuides: [StyleGuide] { didSet { UserDefaults.standard.set(compareGuides.map(\.rawValue), forKey: "compareGuides") } }
+    @Published var showingGuidePicker = false
+
     @Published var showingPaywall = false
     @Published var showingHistory = false
     @Published var flash: String?
@@ -166,8 +225,14 @@ final class EditorModel: ObservableObject {
         self.library = library
         self.store = store ?? .shared
         let saved = UserDefaults.standard.string(forKey: Self.guideKey).flatMap(StyleGuide.init(rawValue:))
-        let g = saved ?? .mla
+        let g = saved ?? .apa
         guide = g
+        let d = UserDefaults.standard
+        workType = d.string(forKey: "workType").flatMap(WorkType.init(rawValue:)) ?? .researchPaper
+        field = d.string(forKey: "field").flatMap(Field.init(rawValue:)) ?? .general
+        audience = d.string(forKey: "audience") ?? ""
+        let savedCompare = (d.stringArray(forKey: "compareGuides") ?? []).compactMap(StyleGuide.init(rawValue:))
+        compareGuides = savedCompare.isEmpty ? [.apa, .mla, .chicago, .ap, .ieee, .apaReference] : savedCompare
         result = TitleCaseEngine.convert("", guide: g)
         recompute()
     }
@@ -181,18 +246,29 @@ final class EditorModel: ObservableObject {
         if store.isUnlocked(g) { guide = g } else { showingPaywall = true }
     }
 
+    /// Sets the kind of work and switches to its usual guide when that guide is unlocked.
+    func setWork(_ w: WorkType, field f: Field? = nil) {
+        workType = w
+        if let f { field = f }
+        let g = w.defaultGuide(field: field)
+        if store.isUnlocked(g) { guide = g } else { show("\(g.displayName) is the usual guide here (Pro)") }
+    }
+
+    var suggestedGuide: StyleGuide { workType.defaultGuide(field: field) }
+
     func choose(_ t: TextTool) {
         if store.isUnlocked(t) { tool = t } else { showingPaywall = true }
     }
 
     func stepGuide(_ delta: Int) {
-        let all = StyleGuide.allCases.filter { store.isUnlocked($0) }
+        let all = StyleGuide.pickerOrder.filter { store.isUnlocked($0) }
         guard !all.isEmpty else { return }
         let i = all.firstIndex(of: guide) ?? 0
         guide = all[(i + delta + all.count) % all.count]
     }
 
     func recompute() {
+        selectedWord = nil
         let flat = input.replacingOccurrences(of: "\r\n", with: " ").replacingOccurrences(of: "\n", with: " ")
         let g = store.isUnlocked(guide) ? guide : .mla
         result = TitleCaseEngine.convert(flat, guide: g, dictionary: store.isPro ? library.dictionary : CustomDictionary())
@@ -209,7 +285,7 @@ final class EditorModel: ObservableObject {
     /// editing becomes the capitalized title. Batch and Text tools copy their output instead.
     func capitalizeInPlace() {
         switch workspace {
-        case .title, .essay:
+        case .title, .essay, .suggest, .compare:
             workspace = .title
             guard hasInput else { return }
             let out = output
@@ -230,7 +306,7 @@ final class EditorModel: ObservableObject {
     /// The current workspace's output, for Command C with no text selected.
     func copyCurrent() {
         switch workspace {
-        case .title: copyResult()
+        case .title, .compare, .suggest: copyResult()
         case .batch:
             guard !batchOutput.isEmpty else { return }
             Platform.copyToClipboard(batchOutput); show("Copied")
@@ -250,7 +326,7 @@ final class EditorModel: ObservableObject {
 
     func clear() {
         switch workspace {
-        case .title: input = ""
+        case .title, .compare, .suggest: input = ""
         case .batch: batchInput = ""
         case .tools: toolsInput = ""
         case .essay: break
@@ -262,8 +338,8 @@ final class EditorModel: ObservableObject {
         switch workspace {
         case .batch: batchInput = s
         case .tools: toolsInput = s
-        case .title, .essay:
-            workspace = .title
+        case .title, .essay, .compare, .suggest:
+            if workspace != .compare && workspace != .suggest { workspace = .title }
             input = s
         }
     }

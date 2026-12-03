@@ -24,7 +24,7 @@ struct EssayView: View {
     @State private var showingGoogleDocsHelp = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Bauhaus.Space.l) {
+        VStack(alignment: .leading, spacing: Folio.Space.l) {
             if let error = workspace.errorMessage { errorBanner(error) }
             if workspace.hasDocument {
                 SourceStrip(workspace: workspace)
@@ -44,7 +44,7 @@ struct EssayView: View {
         }
         .sheet(isPresented: $showingPaywall) {
             PaywallView(store: store)
-                .bauhausSheet()
+                .folioSheet()
         }
         .onAppear {
             if ProcessInfo.processInfo.environment["TC_DEMO_PAYWALL"] == "1" { showingPaywall = true }
@@ -63,9 +63,9 @@ struct EssayView: View {
     // MARK: Import
 
     private var importSection: some View {
-        VStack(alignment: .leading, spacing: Bauhaus.Space.l) {
+        VStack(alignment: .leading, spacing: Folio.Space.l) {
             dropZone
-            VStack(alignment: .leading, spacing: Bauhaus.Space.s) {
+            VStack(alignment: .leading, spacing: Folio.Space.s) {
                 SectionTitle("Google Docs link")
                 HStack(spacing: 0) {
                     BoxedTextField(placeholder: "docs.google.com/document/d/...", text: $googleLink)
@@ -77,25 +77,25 @@ struct EssayView: View {
                     Button(action: fetchGoogleDoc) {
                         Image(systemName: workspace.isLoading ? "hourglass" : "arrow.down.doc")
                             .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(Bauhaus.Palette.ground)
+                            .foregroundStyle(Folio.Palette.ground)
                             .frame(width: 52, height: 48)
-                            .background(googleLink.isEmpty ? Bauhaus.Palette.inkDisabled : Bauhaus.Palette.blue)
-                            .overlay(Rectangle().stroke(Bauhaus.Palette.ink, lineWidth: Bauhaus.Rule.regular))
+                            .background(googleLink.isEmpty ? Folio.Palette.inkDisabled : Folio.Palette.blue)
+                            .folioBorder()
                     }
                     .buttonStyle(.plain)
                     .disabled(googleLink.isEmpty || workspace.isLoading)
                     .accessibilityLabel("Fetch Google Doc")
                 }
                 Text("Works for docs shared as \"Anyone with the link\". For a private doc, choose File > Download > Microsoft Word (.docx) in Google Docs and drop the file here.")
-                    .font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                    .font(Folio.Typo.caption).foregroundStyle(Folio.Palette.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            VStack(alignment: .leading, spacing: Bauhaus.Space.s) {
+            VStack(alignment: .leading, spacing: Folio.Space.s) {
                 SectionTitle("What it fixes")
-                FeatureRow(glyph: "text.alignleft", fill: Bauhaus.Palette.blue, text: "MLA 9, APA 7 and Chicago: Times New Roman 12, double spacing, 1 inch margins, running header")
-                FeatureRow(glyph: "person.text.rectangle", fill: Bauhaus.Palette.yellow, text: "Heading block or title page, title case, 0.5 inch indents")
-                FeatureRow(glyph: "books.vertical", fill: Bauhaus.Palette.red, text: "Works Cited on its own page, sorted, with hanging indents; in-text citation checks")
-                FeatureRow(glyph: "square.and.arrow.up", fill: Bauhaus.Palette.ink, text: "Export Word, PDF, RTF or text, or open it in Google Docs")
+                FeatureRow(glyph: "text.alignleft", fill: Folio.Palette.blue, text: "MLA 9, APA 7 and Chicago: Times New Roman 12, double spacing, 1 inch margins, running header")
+                FeatureRow(glyph: "person.text.rectangle", fill: Folio.Palette.yellow, text: "Heading block or title page, title case, 0.5 inch indents")
+                FeatureRow(glyph: "books.vertical", fill: Folio.Palette.red, text: "Works Cited on its own page, sorted, with hanging indents; in-text citation checks")
+                FeatureRow(glyph: "square.and.arrow.up", fill: Folio.Palette.ink, text: "Export Word, PDF, RTF or text, or open it in Google Docs")
             }
         }
     }
@@ -103,26 +103,26 @@ struct EssayView: View {
     private var dropZone: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                Bauhaus.Palette.yellow.frame(height: 10)
-                Bauhaus.Palette.blue.frame(width: 64, height: 10)
+                Folio.Palette.yellow.frame(height: 10)
+                Folio.Palette.blue.frame(width: 64, height: 10)
             }
-            VStack(spacing: Bauhaus.Space.m) {
-                GlyphTile(systemImage: "doc.badge.plus", fill: dropTargeted ? Bauhaus.Palette.blue : Bauhaus.Palette.yellow, size: 64)
+            VStack(spacing: Folio.Space.m) {
+                GlyphTile(systemImage: "doc.badge.plus", fill: dropTargeted ? Folio.Palette.blue : Folio.Palette.yellow, size: 64)
                 Text(Platform.isMac ? "DROP AN ESSAY HERE" : "FORMAT AN ESSAY")
-                    .font(Bauhaus.Typo.title).tracking(1)
+                    .font(Folio.Typo.title).tracking(1)
                 Text("Word (.docx), PDF, RTF or plain text")
-                    .font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary)
-                VStack(spacing: Bauhaus.Space.s) {
+                    .font(Folio.Typo.caption).foregroundStyle(Folio.Palette.inkSecondary)
+                VStack(spacing: Folio.Space.s) {
                     BarButton(title: "Choose a file", systemImage: "folder", kind: .action) { showingImporter = true }
                     BarButton(title: "Try a sample essay", systemImage: "doc.text", kind: .secondary) { workspace.loadSample() }
                 }
                 .frame(maxWidth: 360)
             }
-            .padding(Bauhaus.Space.l)
+            .padding(Folio.Space.l)
             .frame(maxWidth: .infinity)
         }
-        .background(dropTargeted ? Bauhaus.Palette.groundSoft : Bauhaus.Palette.ground)
-        .overlay(Rectangle().stroke(Bauhaus.Palette.ink, lineWidth: dropTargeted ? Bauhaus.Rule.thick : Bauhaus.Rule.regular))
+        .background(dropTargeted ? Folio.Palette.groundSoft : Folio.Palette.ground)
+        .folioBorder(dropTargeted ? Folio.Palette.blue : Folio.Palette.rule, width: dropTargeted ? 2 : 1)
         .onDrop(of: [.fileURL, .item, .url], isTargeted: $dropTargeted, perform: handleDrop)
         .accessibilityElement(children: .contain)
     }
@@ -167,48 +167,48 @@ struct EssayView: View {
     }
 
     private func errorBanner(_ message: String) -> some View {
-        HStack(alignment: .top, spacing: Bauhaus.Space.m - 4) {
-            GlyphTile(systemImage: "exclamationmark", fill: Bauhaus.Palette.red, size: 30)
-            Text(message).font(Bauhaus.Typo.body).fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .top, spacing: Folio.Space.m - 4) {
+            GlyphTile(systemImage: "exclamationmark", fill: Folio.Palette.red, size: 30)
+            Text(message).font(Folio.Typo.body).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button { workspace.errorMessage = nil } label: { Image(systemName: "xmark").font(.system(size: 14, weight: .bold)) }
                 .buttonStyle(.plain).accessibilityLabel("Dismiss")
         }
-        .padding(Bauhaus.Space.m - 4)
-        .background(Bauhaus.Palette.ground)
-        .overlay(Rectangle().stroke(Bauhaus.Palette.redInk, lineWidth: Bauhaus.Rule.regular))
+        .padding(Folio.Space.m - 4)
+        .background(Folio.Palette.ground)
+        .folioBorder(Folio.Palette.redInk)
     }
 
     // MARK: Preview
 
     private var previewSection: some View {
-        VStack(alignment: .leading, spacing: Bauhaus.Space.s) {
+        VStack(alignment: .leading, spacing: Folio.Space.s) {
             SectionTitle("Preview") {
                 Text(workspace.pageCount == 1 ? "1 PAGE" : "\(workspace.pageCount) PAGES")
-                    .font(Bauhaus.Typo.section).tracking(1.2).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                    .font(Folio.Typo.section).tracking(1.2).foregroundStyle(Folio.Palette.inkSecondary)
             }
             if store.isPro {
                 PDFPreview(data: workspace.previewPDF)
                     .frame(height: Platform.isMac ? 620 : 520)
-                    .overlay(Rectangle().stroke(Bauhaus.Palette.ink, lineWidth: Bauhaus.Rule.regular))
+                    .folioBorder()
                     .accessibilityLabel("Formatted essay preview")
             } else {
                 VStack(spacing: 0) {
                     PDFPageImage(data: workspace.previewPDF)
-                        .padding(Bauhaus.Space.m)
-                        .background(Bauhaus.Palette.groundSoft)
-                    HStack(spacing: Bauhaus.Space.m - 4) {
+                        .padding(Folio.Space.m)
+                        .background(Folio.Palette.groundSoft)
+                    HStack(spacing: Folio.Space.m - 4) {
                         Image(systemName: "lock.fill").font(.system(size: 15, weight: .bold))
                         Text(workspace.pageCount > 1 ? "Page 1 of \(workspace.pageCount). Pro shows every page and exports the file." : "Pro exports the formatted file.")
-                            .font(Bauhaus.Typo.bodyBold).fixedSize(horizontal: false, vertical: true)
+                            .font(Folio.Typo.bodyBold).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                     }
-                    .foregroundStyle(Bauhaus.Palette.ground)
-                    .padding(Bauhaus.Space.m - 4)
-                    .background(Bauhaus.Palette.ink)
+                    .foregroundStyle(Folio.Palette.ground)
+                    .padding(Folio.Space.m - 4)
+                    .background(Folio.Palette.ink)
                 }
                 .frame(maxWidth: Platform.isMac ? 520 : .infinity)
-                .overlay(Rectangle().stroke(Bauhaus.Palette.ink, lineWidth: Bauhaus.Rule.regular))
+                .folioBorder()
                 .accessibilityLabel("First page preview")
             }
         }
@@ -217,15 +217,15 @@ struct EssayView: View {
     // MARK: Export
 
     private var exportSection: some View {
-        VStack(alignment: .leading, spacing: Bauhaus.Space.s) {
+        VStack(alignment: .leading, spacing: Folio.Space.s) {
             SectionTitle("Export") {
                 if !store.isPro {
-                    Text("PRO").font(Bauhaus.Typo.section).tracking(1.4).foregroundStyle(Bauhaus.Palette.ground)
-                        .padding(.horizontal, 8).padding(.vertical, 3).background(Bauhaus.Palette.red)
+                    Text("PRO").font(Folio.Typo.section).tracking(1.4).foregroundStyle(Folio.Palette.ground)
+                        .padding(.horizontal, 8).padding(.vertical, 3).background(Folio.Palette.red)
                 }
             }
             Text(workspace.exportFileName(.docx))
-                .font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                .font(Folio.Typo.caption).foregroundStyle(Folio.Palette.inkSecondary)
                 .lineLimit(1).truncationMode(.middle)
                 .textSelection(.enabled)
             if store.isPro {
@@ -233,7 +233,7 @@ struct EssayView: View {
             } else {
                 BarButton(title: "Unlock export with Pro", systemImage: "lock.open", kind: .pro) { showingPaywall = true }
                 Text("Word, PDF, Google Docs, RTF and text. Your structure, checks and first page stay free.")
-                    .font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                    .font(Folio.Typo.caption).foregroundStyle(Folio.Palette.inkSecondary)
             }
         }
     }
@@ -247,9 +247,9 @@ private struct FeatureRow: View {
     let text: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: Bauhaus.Space.m - 4) {
+        HStack(alignment: .top, spacing: Folio.Space.m - 4) {
             GlyphTile(systemImage: glyph, fill: fill, size: 30)
-            Text(text).font(Bauhaus.Typo.body).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(Folio.Typo.body).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
     }
@@ -259,18 +259,18 @@ private struct SourceStrip: View {
     @ObservedObject var workspace: EssayWorkspace
 
     var body: some View {
-        HStack(spacing: Bauhaus.Space.m - 4) {
-            GlyphTile(systemImage: icon, fill: Bauhaus.Palette.ink, size: 40)
+        HStack(spacing: Folio.Space.m - 4) {
+            GlyphTile(systemImage: icon, fill: Folio.Palette.ink, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(workspace.source?.fileName ?? "Essay").font(Bauhaus.Typo.bodyBold).lineLimit(1)
-                Text(detail).font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary).lineLimit(2)
+                Text(workspace.source?.fileName ?? "Essay").font(Folio.Typo.bodyBold).lineLimit(1)
+                Text(detail).font(Folio.Typo.caption).foregroundStyle(Folio.Palette.inkSecondary).lineLimit(2)
             }
-            Spacer(minLength: Bauhaus.Space.s)
+            Spacer(minLength: Folio.Space.s)
             TagButton(title: "New", systemImage: "arrow.uturn.backward") { workspace.clear() }
                 .accessibilityLabel("Format a different essay")
         }
-        .padding(Bauhaus.Space.m - 4)
-        .overlay(Rectangle().stroke(Bauhaus.Palette.ink, lineWidth: Bauhaus.Rule.regular))
+        .padding(Folio.Space.m - 4)
+        .folioBorder()
     }
 
     private var icon: String {
@@ -313,7 +313,7 @@ private struct StylePicker: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Bauhaus.Space.s) {
+        VStack(alignment: .leading, spacing: Folio.Space.s) {
             SectionTitle("Style")
             Segmented(options: [(0, "MLA 9"), (1, "APA 7"), (2, "Chicago")], selection: family, identifierPrefix: "essay-style")
             if style == .chicagoNotes || style == .chicagoAuthorDate {
@@ -330,13 +330,13 @@ private struct HeadingEditor: View {
     let askAI: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Bauhaus.Space.m - 4) {
+        VStack(alignment: .leading, spacing: Folio.Space.m - 4) {
             SectionTitle(workspace.style == .mla9 ? "Heading" : "Title page") {
                 if !workspace.needsReview.isEmpty {
                     Text("\(workspace.needsReview.count) TO CHECK")
-                        .font(Bauhaus.Typo.section).tracking(1.2)
+                        .font(Folio.Typo.section).tracking(1.2)
                         .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(Bauhaus.Palette.yellow)
+                        .background(Folio.Palette.yellow)
                 }
             }
             field(.name, \.name, placeholder: "First and last name")
@@ -348,16 +348,16 @@ private struct HeadingEditor: View {
             }
             titleField
             if let suggestion = workspace.referencesSuggestion {
-                VStack(alignment: .leading, spacing: Bauhaus.Space.s) {
-                    Label("Apple Intelligence thinks your sources start at:", systemImage: "sparkles").font(Bauhaus.Typo.bodyBold)
-                    Text(suggestion.text).font(Bauhaus.Typo.caption).lineLimit(3)
+                VStack(alignment: .leading, spacing: Folio.Space.s) {
+                    Label("Apple Intelligence thinks your sources start at:", systemImage: "sparkles").font(Folio.Typo.bodyBold)
+                    Text(suggestion.text).font(Folio.Typo.caption).lineLimit(3)
                     HStack {
                         TagButton(title: "Use as Works Cited", systemImage: "checkmark", filled: true) { workspace.acceptReferencesSuggestion() }
                         Spacer()
                     }
                 }
-                .padding(Bauhaus.Space.m - 4)
-                .overlay(Rectangle().stroke(Bauhaus.Palette.blue, lineWidth: Bauhaus.Rule.regular))
+                .padding(Folio.Space.m - 4)
+                .folioBorder(Folio.Palette.blue)
             }
             if aiAvailable, !workspace.needsReview.isEmpty {
                 BarButton(title: workspace.isAsking ? "Reading your essay" : "Fill gaps with Apple Intelligence", systemImage: "sparkles", kind: .secondary, action: askAI)
@@ -373,9 +373,9 @@ private struct HeadingEditor: View {
             if let out = workspace.output, !out.essay.title.isEmpty, out.essay.title != workspace.title {
                 HStack(spacing: 6) {
                     Image(systemName: "arrow.turn.down.right").font(.system(size: 12, weight: .bold))
-                    Text(out.essay.title).font(Bauhaus.Typo.bodyBold)
+                    Text(out.essay.title).font(Folio.Typo.bodyBold)
                 }
-                .foregroundStyle(Bauhaus.Palette.blue)
+                .foregroundStyle(Folio.Palette.blue)
                 .accessibilityLabel("Printed as \(out.essay.title)")
             }
         }
@@ -390,20 +390,20 @@ private struct HeadingEditor: View {
     }
 
     private func label(for f: EssayStructure.Field) -> some View {
-        HStack(spacing: Bauhaus.Space.s) {
-            Text(f.label.uppercased()).font(Bauhaus.Typo.section).tracking(1.2).foregroundStyle(Bauhaus.Palette.inkSecondary)
+        HStack(spacing: Folio.Space.s) {
+            Text(f.label.uppercased()).font(Folio.Typo.section).tracking(1.2).foregroundStyle(Folio.Palette.inkSecondary)
             if workspace.needsReview.contains(f) {
                 let isSuggested = workspace.suggested.contains(f)
                 Text(isSuggested ? "SUGGESTED" : "CHECK")
-                    .font(Bauhaus.Typo.font(11, weight: .bold, relativeTo: .caption2)).tracking(1)
-                    .foregroundStyle(isSuggested ? Bauhaus.Palette.ground : Bauhaus.Palette.ink)
+                    .font(Folio.Typo.font(11, weight: .bold, relativeTo: .caption2)).tracking(1)
+                    .foregroundStyle(isSuggested ? Folio.Palette.ground : Folio.Palette.ink)
                     .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(isSuggested ? Bauhaus.Palette.blue : Bauhaus.Palette.yellow)
+                    .background(isSuggested ? Folio.Palette.blue : Folio.Palette.yellow)
                 Spacer(minLength: 0)
                 Button("Looks right") { workspace.confirm(f) }
-                    .font(Bauhaus.Typo.font(13, weight: .semibold, relativeTo: .caption))
+                    .font(Folio.Typo.font(13, weight: .semibold, relativeTo: .caption))
                     .buttonStyle(.plain)
-                    .foregroundStyle(Bauhaus.Palette.blue)
+                    .foregroundStyle(Folio.Palette.blue)
             }
         }
     }
@@ -418,34 +418,34 @@ private struct ChecksList: View {
         let fixes = issues.filter { $0.kind == .fix }
         let warnings = issues.filter { $0.kind == .warning }
         let applied = issues.filter { $0.kind == .applied }
-        VStack(alignment: .leading, spacing: Bauhaus.Space.m - 4) {
+        VStack(alignment: .leading, spacing: Folio.Space.m - 4) {
             SectionTitle("Checks") {
                 Text("\(fixes.count) FIX\(fixes.count == 1 ? "" : "ES") | \(warnings.count) TO REVIEW")
-                    .font(Bauhaus.Typo.section).tracking(1.2).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                    .font(Folio.Typo.section).tracking(1.2).foregroundStyle(Folio.Palette.inkSecondary)
             }
             if fixes.isEmpty && warnings.isEmpty {
-                Label("No citation problems found", systemImage: "checkmark.seal").font(Bauhaus.Typo.body)
+                Label("No citation problems found", systemImage: "checkmark.seal").font(Folio.Typo.body)
             }
             ForEach(warnings) { w in
-                HStack(alignment: .top, spacing: Bauhaus.Space.m - 4) {
-                    GlyphTile(systemImage: "eye", fill: Bauhaus.Palette.yellow, size: 26)
-                    Text(w.message).font(Bauhaus.Typo.body).fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .top, spacing: Folio.Space.m - 4) {
+                    GlyphTile(systemImage: "eye", fill: Folio.Palette.yellow, size: 26)
+                    Text(w.message).font(Folio.Typo.body).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                 }
             }
             ForEach(fixes) { f in
                 let on = !workspace.disabledFixes.contains(f.id)
-                HStack(alignment: .top, spacing: Bauhaus.Space.m - 4) {
+                HStack(alignment: .top, spacing: Folio.Space.m - 4) {
                     Checkbox(label: "", isOn: Binding(get: { on }, set: { v in
                         if v { workspace.disabledFixes.remove(f.id) } else { workspace.disabledFixes.insert(f.id) }
                     }))
                     .frame(width: 28)
                     .accessibilityLabel(f.message)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(f.message).font(Bauhaus.Typo.bodyBold).fixedSize(horizontal: false, vertical: true)
+                        Text(f.message).font(Folio.Typo.bodyBold).fixedSize(horizontal: false, vertical: true)
                         if let o = f.original, let r = f.replacement {
                             Text("\(o)  \u{2192}  \(r)")
-                                .font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                                .font(Folio.Typo.caption).foregroundStyle(Folio.Palette.inkSecondary)
                                 .strikethrough(!on).lineLimit(3)
                         }
                     }
@@ -454,25 +454,25 @@ private struct ChecksList: View {
             }
             Button { withAnimation(.easeOut(duration: 0.15)) { showApplied.toggle() } } label: {
                 HStack {
-                    Text("\(applied.count) FORMATTING RULES APPLIED").font(Bauhaus.Typo.section).tracking(1.2)
+                    Text("\(applied.count) FORMATTING RULES APPLIED").font(Folio.Typo.section).tracking(1.2)
                     Spacer()
                     Image(systemName: showApplied ? "chevron.up" : "chevron.down").font(.system(size: 13, weight: .bold))
                 }
-                .frame(minHeight: Bauhaus.tapTarget)
-                .padding(.horizontal, Bauhaus.Space.m - 4)
-                .background(Bauhaus.Palette.groundSoft)
-                .overlay(Rectangle().stroke(Bauhaus.Palette.ink, lineWidth: Bauhaus.Rule.regular))
+                .frame(minHeight: Folio.tapTarget)
+                .padding(.horizontal, Folio.Space.m - 4)
+                .background(Folio.Palette.groundSoft)
+                .folioBorder()
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             if showApplied {
                 ForEach(applied) { a in
-                    HStack(alignment: .top, spacing: Bauhaus.Space.m - 4) {
-                        Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Bauhaus.Palette.blue).frame(width: 26)
+                    HStack(alignment: .top, spacing: Folio.Space.m - 4) {
+                        Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Folio.Palette.blue).frame(width: 26)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(a.message).font(Bauhaus.Typo.body).fixedSize(horizontal: false, vertical: true)
+                            Text(a.message).font(Folio.Typo.body).fixedSize(horizontal: false, vertical: true)
                             if let o = a.original, let r = a.replacement {
-                                Text("\(o)  \u{2192}  \(r)").font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                                Text("\(o)  \u{2192}  \(r)").font(Folio.Typo.caption).foregroundStyle(Folio.Palette.inkSecondary)
                             }
                         }
                         Spacer(minLength: 0)
@@ -488,10 +488,10 @@ private struct ExportButtons: View {
     let onGoogleDocsMissing: () -> Void
 
     var body: some View {
-        VStack(spacing: Bauhaus.Space.s) {
+        VStack(spacing: Folio.Space.s) {
             #if os(iOS)
             BarButton(title: "Share Word file", systemImage: "square.and.arrow.up", kind: .action) { share(.docx) }
-            HStack(spacing: Bauhaus.Space.s) {
+            HStack(spacing: Folio.Space.s) {
                 BarButton(title: "Save to Files", systemImage: "folder", kind: .secondary) {
                     if let url = workspace.writeTemporaryFile(.docx) { PlatformExport.saveToFiles([url]) }
                 }
@@ -499,20 +499,20 @@ private struct ExportButtons: View {
                     if PlatformExport.googleDocsInstalled { share(.docx) } else { onGoogleDocsMissing() }
                 }
             }
-            HStack(spacing: Bauhaus.Space.s) {
+            HStack(spacing: Folio.Space.s) {
                 BarButton(title: "PDF", systemImage: "doc.richtext", kind: .secondary) { share(.pdf) }
                 BarButton(title: "RTF", systemImage: "doc", kind: .secondary) { share(.rtf) }
                 BarButton(title: "Text", systemImage: "doc.plaintext", kind: .secondary) { share(.txt) }
             }
             Text("For Google Docs, choose Docs in the share sheet. Save to Files also reaches Google Drive.")
-                .font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                .font(Folio.Typo.caption).foregroundStyle(Folio.Palette.inkSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
             #else
-            HStack(spacing: Bauhaus.Space.s) {
+            HStack(spacing: Folio.Space.s) {
                 BarButton(title: "Save Word file", systemImage: "square.and.arrow.down", kind: .action) { save(.docx) }
                 BarButton(title: "Save PDF", systemImage: "doc.richtext", kind: .secondary) { save(.pdf) }
             }
-            HStack(spacing: Bauhaus.Space.s) {
+            HStack(spacing: Folio.Space.s) {
                 BarButton(title: "Google Docs", systemImage: "arrow.up.forward.app", kind: .secondary) {
                     if let data = workspace.exportData(.docx) { PlatformExport.handOffToGoogleDocs(data, suggestedName: workspace.exportFileName(.docx)) }
                 }
@@ -521,7 +521,7 @@ private struct ExportButtons: View {
             }
             DragOutTile(workspace: workspace)
             Text("Google Docs: the Word file is saved, shown in Finder and Google Drive opens; drop it in and it opens in Google Docs.")
-                .font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary)
+                .font(Folio.Typo.caption).foregroundStyle(Folio.Palette.inkSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
             #endif
         }
@@ -544,18 +544,18 @@ private struct DragOutTile: View {
     @ObservedObject var workspace: EssayWorkspace
 
     var body: some View {
-        HStack(spacing: Bauhaus.Space.m - 4) {
-            GlyphTile(systemImage: "hand.draw", fill: Bauhaus.Palette.yellow, size: 34)
+        HStack(spacing: Folio.Space.m - 4) {
+            GlyphTile(systemImage: "hand.draw", fill: Folio.Palette.yellow, size: 34)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Drag the Word file out").font(Bauhaus.Typo.bodyBold)
-                Text(workspace.exportFileName(.docx)).font(Bauhaus.Typo.caption).foregroundStyle(Bauhaus.Palette.inkSecondary).lineLimit(1).truncationMode(.middle)
+                Text("Drag the Word file out").font(Folio.Typo.bodyBold)
+                Text(workspace.exportFileName(.docx)).font(Folio.Typo.caption).foregroundStyle(Folio.Palette.inkSecondary).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 0)
             Image(systemName: "arrow.up.and.down.and.arrow.left.and.right").font(.system(size: 15, weight: .semibold))
         }
-        .padding(Bauhaus.Space.m - 4)
-        .background(Bauhaus.Palette.ground)
-        .overlay(Rectangle().stroke(Bauhaus.Palette.ink, style: StrokeStyle(lineWidth: Bauhaus.Rule.regular, dash: [6, 4])))
+        .padding(Folio.Space.m - 4)
+        .background(Folio.Palette.ground)
+        .overlay(RoundedRectangle(cornerRadius: Folio.radius).stroke(Folio.Palette.rule, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
         .contentShape(Rectangle())
         .onDrag {
             guard let url = workspace.writeTemporaryFile(.docx) else { return NSItemProvider() }
